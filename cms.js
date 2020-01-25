@@ -9,15 +9,7 @@ const naturalSort = require('javascript-natural-sort');
 const FilePage = require('./lib/file-page');
 const defaults = require('./lib/defaults');
 
-const createPageDirectory = page => new Promise((resolve, reject) => {
-  mkdirp(path.dirname(page.output), (err) => {
-    if (err) {
-      reject(err);
-    } else {
-      resolve();
-    }
-  });
-});
+const createPageDirectory = (page) => mkdirp(path.dirname(page.output));
 
 const findMatchingTemplate = (page, options) => new Promise((resolve, reject) => {
   const templates = glob.sync(`${page.template}.+(${options.extensions.templates.join('|')})`, {
@@ -37,7 +29,7 @@ const compileTemplate = (template, page, options) => {
   const locals = merge({}, merged, {
     shortcodes(input, context = merged) {
       Object.keys(options.shortcodes).forEach((key) => {
-        shortcodes.add(key, attrs => options.shortcodes[key](attrs, context));
+        shortcodes.add(key, (attrs) => options.shortcodes[key](attrs, context));
       });
       return shortcodes.parse(input);
     },
@@ -56,8 +48,8 @@ const writeOutputFile = (compiled, page) => new Promise((resolve, reject) => {
   });
 });
 
-const copyPageResources = page => new Promise((resolve) => {
-  Promise.all(page.files.map(file => new Promise((resolve, reject) => { // eslint-disable-line no-shadow
+const copyPageResources = (page) => new Promise((resolve) => {
+  Promise.all(page.files.map((file) => new Promise((resolve, reject) => { // eslint-disable-line no-shadow
     fs.copy(file.file, file.output, (err) => {
       if (err) {
         reject(err);
@@ -77,10 +69,10 @@ const renderPage = (page, options) => {
 
   return createPageDirectory(page)
     .then(() => findMatchingTemplate(page, options))
-    .then(template => compileTemplate(template, page, options))
-    .then(compiled => writeOutputFile(compiled, page))
+    .then((template) => compileTemplate(template, page, options))
+    .then((compiled) => writeOutputFile(compiled, page))
     .then(() => copyPageResources(page))
-    .then(() => Promise.all(page.children.map(child => renderPage(child, options))));
+    .then(() => Promise.all(page.children.map((child) => renderPage(child, options))));
 };
 
 module.exports = (custom) => {

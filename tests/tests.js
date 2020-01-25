@@ -15,7 +15,7 @@ const instance = cms({
     ],
   },
   shortcodes: {
-    highlight: attrs => `<span class="highlight">${attrs.highlight}</span>`,
+    highlight: (attrs) => `<span class="highlight">${attrs.highlight}</span>`,
   },
 });
 
@@ -52,7 +52,7 @@ describe('Config', () => {
     result.template(tpl, {
       title: 'Title',
       text: 'Text',
-      shortcodes: input => input,
+      shortcodes: (input) => input,
     }).then((data) => {
       expect(data).toMatchSnapshot();
     });
@@ -74,8 +74,8 @@ describe('Parsing', () => {
   it('provides the right page tree', () => {
     expect(result.hasChildren).toEqual(true);
     expect(result.children.length).toEqual(4);
-    expect(result.children.filter(item => item.visible === true).length).toEqual(3);
-    expect(result.children.filter(item => item.invisible === true).length).toEqual(1);
+    expect(result.children.filter((item) => item.visible === true).length).toEqual(3);
+    expect(result.children.filter((item) => item.invisible === true).length).toEqual(1);
   });
 
   it('provides images', () => {
