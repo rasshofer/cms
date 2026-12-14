@@ -1,6 +1,6 @@
 {
   "name": "cms",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Static sites from plain text files",
   "author": {
     "name": "Thomas Rasshofer",
