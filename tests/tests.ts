@@ -49,11 +49,16 @@ describe('Config', () => {
     expect(result.separators).toMatchSnapshot();
     expect(result.extensions).toMatchSnapshot();
 
-    const data = await result.template(tpl, {
-      title: 'Title',
-      text: 'Text',
-      shortcodes: (input: string) => input,
-    });
+    const data = await result.template(
+      tpl,
+      {
+        title: 'Title',
+        text: 'Text',
+        shortcodes: (input: string) => input,
+      },
+      // Not used by the default template function
+      undefined as never,
+    );
 
     expect(data).toMatchSnapshot();
   });

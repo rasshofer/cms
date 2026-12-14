@@ -4,7 +4,7 @@ export default defineConfig({
   test: {
     include: ['tests/*.ts'],
     coverage: {
-      include: ['cms.ts', 'lib/**/*.ts'],
+      include: ['cms.ts', 'react.ts', 'lib/**/*.ts'],
       reporter: ['text', 'lcov'],
     },
   },

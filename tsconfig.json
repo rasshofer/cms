@@ -14,8 +14,15 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
-    "verbatimModuleSyntax": true
+    "verbatimModuleSyntax": true,
+    "jsx": "react-jsx"
   },
-  "include": ["*.ts", "lib/**/*.ts", "tests/**/*.ts", "types/**/*.d.ts"],
+  "include": [
+    "*.ts",
+    "lib/**/*.ts",
+    "tests/**/*.ts",
+    "tests/**/*.tsx",
+    "types/**/*.d.ts"
+  ],
   "exclude": ["node_modules", "dist", "coverage", "tests/build*", "tests/types"]
 }

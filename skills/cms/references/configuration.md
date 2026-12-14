@@ -4,7 +4,7 @@ Pass options to `cms(options)` or export them from `cms.js` in the directory whe
 
 | Option                 | Default                                                      | Description                                                                                                               |
 | ---------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| `template`             | Lodash `template`, see below                                 | `(file, data) => Promise<string>`: compiles the template at `file` with the locals `data`                                 |
+| `template`             | Lodash `template`, see below                                 | `(file, data, { page, site, shortcodes }) => Promise<string>`: compiles the template at `file` with the locals `data`     |
 | `permalink`            | `(permalink) => permalink`                                   | Decorates page URLs (not file URLs), e.g. `(p) => \`${p}/index.html\`` for hosts without pretty URLs                      |
 | `base`                 | `''`                                                         | Prefix for all URLs, e.g. `/docs` when the site lives in a sub directory                                                  |
 | `incremental`          | `true`                                                       | Only write changed pages, only copy changed files, delete stale output. `false` deletes `paths.output` before every build |

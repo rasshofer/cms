@@ -36,6 +36,7 @@ export type {
   Options,
   PartialOptions,
   ShortcodeHandler,
+  TemplateContext,
   VirtualPageProperties,
 } from './lib/types.js';
 export type { VirtualPage } from './lib/virtual-page.js';
@@ -98,39 +99,52 @@ const findMatchingTemplate = (page: Page, options: Options): string => {
   return template;
 };
 
+const expandShortcodes = (
+  input: string,
+  context: Page,
+  options: Options,
+): string =>
+  parse(
+    input,
+    mapValues(
+      options.shortcodes,
+      (handler): ShortcodeCallback =>
+        (attrs) =>
+          handler(attrs, context),
+    ),
+  );
+
 const compileTemplate = (
   template: string,
   page: Page,
-  options: Options,
+  site: Cms,
 ): Promise<string> => {
+  const options = site.config();
   const merged = merge({}, page, options.globals, options.addons);
   const locals = merge({}, merged, {
-    shortcodes(input: string, context: Page = merged) {
-      return parse(
-        input,
-        mapValues(
-          options.shortcodes,
-          (handler): ShortcodeCallback =>
-            (attrs) =>
-              handler(attrs, context),
-        ),
-      );
-    },
+    shortcodes: (input: string, context: Page = merged) =>
+      expandShortcodes(input, context, options),
   });
 
-  return options.template(template, locals);
+  return options.template(template, locals, {
+    page,
+    site,
+    shortcodes: (input, context = page) =>
+      expandShortcodes(input, context, options),
+  });
 };
 
 const renderPage = async (
   page: Page,
-  options: Options,
+  site: Cms,
   result: RenderResult,
   outputs: Set<string>,
 ): Promise<void> => {
+  const options = site.config();
   await mkdir(dirname(page.output), { recursive: true });
 
   const template = findMatchingTemplate(page, options);
-  const compiled = await compileTemplate(template, page, options);
+  const compiled = await compileTemplate(template, page, site);
 
   outputs.add(page.output);
   if (await writeIfChanged(page.output, compiled)) {
@@ -150,7 +164,7 @@ const renderPage = async (
     }),
   );
   await Promise.all(
-    page.children.map((child) => renderPage(child, options, result, outputs)),
+    page.children.map((child) => renderPage(child, site, result, outputs)),
   );
 };
 
@@ -173,7 +187,7 @@ const cms = (custom: PartialOptions = {}): Cms => {
     return genesis;
   };
 
-  return {
+  const site: Cms = {
     get: () => genesis,
     config: () => config,
     page: <Url extends PageUrl>(url: Url) => {
@@ -206,7 +220,7 @@ const cms = (custom: PartialOptions = {}): Cms => {
       };
       const outputs = new Set<string>();
 
-      await renderPage(genesis, config, result, outputs);
+      await renderPage(genesis, site, result, outputs);
       result.removed = await prune(config.paths.output, outputs);
 
       if (config.types) {
@@ -218,6 +232,8 @@ const cms = (custom: PartialOptions = {}): Cms => {
       return result;
     },
   };
+
+  return site;
 };
 
 /**

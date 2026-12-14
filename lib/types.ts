@@ -1,4 +1,5 @@
 import type { ShortcodeCallbackAttributes } from 'shortcodes';
+import type { Cms } from '../cms.js';
 import type { Page } from './page.js';
 
 export const fileTypes = ['images', 'videos', 'sounds', 'documents'] as const;
@@ -10,8 +11,21 @@ export type ShortcodeHandler = (
   page: Page,
 ) => string;
 
+/** Passed to template functions in addition to the merged data */
+export type TemplateContext = {
+  /** The page being rendered (not a copy) */
+  page: Page;
+  site: Cms;
+  /** Expands shortcodes, using `page` (or the given page) as context */
+  shortcodes: (input: string, context?: Page) => string;
+};
+
 export type Options = {
-  template: (file: string, data: Record<string, unknown>) => Promise<string>;
+  template: (
+    file: string,
+    data: Record<string, unknown>,
+    context: TemplateContext,
+  ) => Promise<string>;
   permalink: (permalink: string) => string;
   base: string;
   incremental: boolean;

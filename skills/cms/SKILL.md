@@ -88,7 +88,34 @@ Shortcodes are only expanded where a template calls `shortcodes(...)`:
 
 Page and file `url`s already contain `base`; only use `basepath()` for hand-written paths such as `basepath('/css/style.css')` (it never adds `base` twice).
 
-Use another engine by setting `template: (file, data) => Promise<string>` (and `extensions.templates`). See [references/api.md](references/api.md) for the full page object and helper semantics.
+Use another engine by setting `template: (file, data, { page, site, shortcodes }) => Promise<string>` (and `extensions.templates`). See [references/api.md](references/api.md) for the full page object and helper semantics.
+
+### React templates
+
+With `template: react()` from `cms/react` (needs `react`, `react-dom`, and `esbuild` installed) and `extensions.templates: ['tsx']`, each template's default export is a component rendered to static HTML:
+
+```tsx
+import { Html, type TemplateProps } from 'cms/react';
+
+export default function Post({
+  page,
+  site,
+  shortcodes,
+}: TemplateProps<'post'>) {
+  return (
+    <>
+      <h1>{page.title}</h1>
+      <Html html={shortcodes(page.text)} />
+    </>
+  );
+}
+```
+
+- Props are `page` (typed via generated types, see below), `site` (`page()`, `pages()`, `get()`, `config()`), and `shortcodes(input, context?)`. `globals` and `addons` are not props: import modules directly or read `site.config().globals`.
+- React escapes text, so trusted HTML (shortcodes, Markdown) needs `<Html html={…} as="section" />`; never use it for unescaped content fields.
+- Templates and their imports are bundled with esbuild and recompiled when any of those files change. Keep shared components in a sub folder of the templates directory (e.g. `templates/components/`): top-level files are matched as templates by name, and only the templates directory is watched by `cms watch`.
+- A template rendering `<html>` gets `<!doctype html>` prepended. React adds image preload `<link>`s (into `<head>`, or at the start of fragments) unless images use `loading="lazy"`.
+- In `tsconfig.json`, use `"module": "preserve"` and `"jsx": "react-jsx"`; template imports don't need file extensions.
 
 ## Building
 

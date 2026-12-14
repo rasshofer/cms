@@ -3,6 +3,7 @@
 import { expectTypeOf } from 'vitest';
 import type cms from 'cms';
 import type { PageAt, PageUrl, TemplateName, TemplatePage } from 'cms';
+import type { TemplateProps } from '../../react.js';
 
 declare const site: ReturnType<typeof cms>;
 
@@ -70,3 +71,21 @@ const page = {} as TemplatePage<'page'>;
 expectTypeOf(page.template).toEqualTypeOf<'page'>();
 expectTypeOf(page.title).toEqualTypeOf<string>();
 expectTypeOf(page.text).toEqualTypeOf<string>();
+
+// React templates
+
+expectTypeOf<TemplateProps<'home'>['page']>().toEqualTypeOf<
+  TemplatePage<'home'>
+>();
+expectTypeOf<TemplateProps['page']>().toEqualTypeOf<
+  TemplatePage<'home'> | TemplatePage<'page'>
+>();
+
+declare const props: TemplateProps<'home'>;
+expectTypeOf(props.page.title).toEqualTypeOf<string>();
+
+// @ts-expect-error unknown field
+void props.page.doesNotExist;
+
+// @ts-expect-error unknown template
+export type UnknownTemplateProps = TemplateProps<'does-not-exist'>;
