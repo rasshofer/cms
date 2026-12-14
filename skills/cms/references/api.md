@@ -2,22 +2,22 @@
 
 ## Page (genesis, file-based, and virtual pages)
 
-| Property | Type | Notes |
-| --- | --- | --- |
-| `file` | `string \| undefined` | Absolute path of the content file (`undefined` for virtual pages) |
-| `template` | `string` | Content file base name, or the virtual page's `template` |
-| `index` | `number` | Number prefix of the folder, `0` without prefix |
-| `visible` / `invisible` | `boolean` | `index > 0` / the opposite |
-| `identifier` | `string` | Folder path below `paths.content` without prefixes, `''` for the genesis page |
-| `url` | `string` | `base + '/' + permalink(identifier)` (`base + '/'` for the genesis page) |
-| `output` | `string` | `paths.output/<identifier>/index.<extensions.output>` |
-| `parent` | `Page \| undefined` | `undefined` for the genesis page |
-| `genesis` | `Page` | Root page (the page itself for the genesis page) |
-| `children` / `hasChildren` | `Page[]` / `boolean` | Direct child pages, sorted by folder name (natural sort); once a virtual page is added, all children of that page are re-sorted by `index` |
-| `files` / `hasFiles` | `File[]` / `boolean` | All media files of the page |
-| `images` / `hasImages` | `Image[]` / `boolean` | Images (with `width` and `height`) |
-| `videos`, `sounds`, `documents` (+ `hasVideos`, …) | `File[]` / `boolean` | Other media types |
-| any field | `string` | camelCased keys from the content file |
+| Property                                           | Type                  | Notes                                                                                                                                      |
+| -------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `file`                                             | `string \| undefined` | Absolute path of the content file (`undefined` for virtual pages)                                                                          |
+| `template`                                         | `string`              | Content file base name, or the virtual page's `template`                                                                                   |
+| `index`                                            | `number`              | Number prefix of the folder, `0` without prefix                                                                                            |
+| `visible` / `invisible`                            | `boolean`             | `index > 0` / the opposite                                                                                                                 |
+| `identifier`                                       | `string`              | Folder path below `paths.content` without prefixes, `''` for the genesis page                                                              |
+| `url`                                              | `string`              | `base + '/' + permalink(identifier)` (`base + '/'` for the genesis page)                                                                   |
+| `output`                                           | `string`              | `paths.output/<identifier>/index.<extensions.output>`                                                                                      |
+| `parent`                                           | `Page \| undefined`   | `undefined` for the genesis page                                                                                                           |
+| `genesis`                                          | `Page`                | Root page (the page itself for the genesis page)                                                                                           |
+| `children` / `hasChildren`                         | `Page[]` / `boolean`  | Direct child pages, sorted by folder name (natural sort); once a virtual page is added, all children of that page are re-sorted by `index` |
+| `files` / `hasFiles`                               | `File[]` / `boolean`  | All media files of the page                                                                                                                |
+| `images` / `hasImages`                             | `Image[]` / `boolean` | Images (with `width` and `height`)                                                                                                         |
+| `videos`, `sounds`, `documents` (+ `hasVideos`, …) | `File[]` / `boolean`  | Other media types                                                                                                                          |
+| any field                                          | `string`              | camelCased keys from the content file                                                                                                      |
 
 Helpers (functions bound to the page; also available as template locals for the page being rendered):
 
@@ -29,15 +29,15 @@ Helpers (functions bound to the page; also available as template locals for the 
 
 ## File and Image
 
-| Property | Type | Notes |
-| --- | --- | --- |
-| `file` | `string` | Absolute source path |
-| `index`, `visible`, `invisible` | | Same rules as pages, based on the file name prefix |
-| `identifier` | `string` | Path below `paths.content` without prefixes, e.g. `blog/hello-world/cover.jpg` |
-| `url` | `string` | `base + '/' + identifier` (`permalink` is not applied) |
-| `output` | `string` | `paths.output/<identifier>` |
-| `width`, `height` | `number` | Images only |
-| any field | `string` | From `<file>.<content extension>` (e.g. `cover.jpg.md`) |
+| Property                        | Type     | Notes                                                                          |
+| ------------------------------- | -------- | ------------------------------------------------------------------------------ |
+| `file`                          | `string` | Absolute source path                                                           |
+| `index`, `visible`, `invisible` |          | Same rules as pages, based on the file name prefix                             |
+| `identifier`                    | `string` | Path below `paths.content` without prefixes, e.g. `blog/hello-world/cover.jpg` |
+| `url`                           | `string` | `base + '/' + identifier` (`permalink` is not applied)                         |
+| `output`                        | `string` | `paths.output/<identifier>`                                                    |
+| `width`, `height`               | `number` | Images only                                                                    |
+| any field                       | `string` | From `<file>.<content extension>` (e.g. `cover.jpg.md`)                        |
 
 Files and images have no `has`/`get` helpers; read fields directly (`image.caption || ''`).
 

@@ -42,6 +42,7 @@ Rules the code applies (do not guess beyond these):
 
 ## Content file format
 
+<!-- prettier-ignore -->
 ```md
 Title: Hello world
 -----
@@ -151,14 +152,19 @@ type Post = TemplatePage<'post'>; // fields missing in some posts are optional
   ```
 
   `identifier` (full path, no prefixes) and `template` are required; `index` defaults to `0`. All other properties become page fields as they are (no camelCasing), so use the camelCased names templates expect. Adding a virtual page re-sorts all children of that page by `index`.
+
 - **Custom shortcodes**: add handlers to the `shortcodes` option. They receive the attributes (all strings) and the current page, and must return a string:
 
   ```js
   export default {
     shortcodes: {
       photo: (attrs, page) => {
-        const image = page.images.find((item) => item.identifier.endsWith(`/${attrs.photo}`));
-        return image ? `<img src="${image.url}" alt="${image.caption ?? ''}">` : '';
+        const image = page.images.find((item) =>
+          item.identifier.endsWith(`/${attrs.photo}`),
+        );
+        return image
+          ? `<img src="${image.url}" alt="${image.caption ?? ''}">`
+          : '';
       },
     },
   };

@@ -22,8 +22,8 @@ import cms from 'cms';
 try {
   await cms({
     paths: {
-      output: resolve(import.meta.dirname, 'build')
-    }
+      output: resolve(import.meta.dirname, 'build'),
+    },
   }).render();
   console.log('Done.');
 } catch (error) {
@@ -172,6 +172,7 @@ In addition, those numbers in front of visible pages are used by `cms` to sort p
 
 Each folder inside the content folder has a text file in it, which holds all the content for that page. This file may be called `page.md` (or `post.txt` or …). Those text files are very easy to read/edit and still offer amazing possibilities to add content. Have a look at the following example (i.e. an example for a blog post).
 
+<!-- prettier-ignore -->
 ```md
 Title: Hello world
 -----
@@ -186,10 +187,11 @@ As you can see, each field has a name (which needs to consist of characters from
 
 To structure things a bit more clear, you may want to use additional line breaks (any line breaks at the start and/or end will be trimmed automatically anyways).
 
+<!-- prettier-ignore -->
 ```md
 Title: Hello world
 
-----
+-----
 
 Text:
 
@@ -197,7 +199,7 @@ Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod 
 
 At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.
 
-----
+-----
 
 Date: 2017-04-01T13:37:00
 ```
@@ -220,9 +222,10 @@ To cut a long story short: You should always make sure to enter your text as UTF
 
 Just like page content files, you may also create file content files, containing stuff like titles or captions. Simply add a text file for each file matching the full name of the file, followed by your content file extension (i.e. `test.jpg.md` for the file `test.jpg`). Inside those text files you can define your own fields and content, just like regular content files.
 
+<!-- prettier-ignore -->
 ```md
 Title: Very nice image
-----
+-----
 Caption: This is a very nice image with loads of colors and stuff.
 ```
 
@@ -348,7 +351,7 @@ Callback function which prepends the `base` option (see below) to the specified 
 Example:
 
 ```html
-<link href="<%= basepath('/css/style.css') %>" rel="stylesheet">
+<link href="<%= basepath('/css/style.css') %>" rel="stylesheet" />
 ```
 
 ### `has(key)`
@@ -397,17 +400,17 @@ Shortcodes let you do nifty things with very little effort by allowing you to cr
 The example above shows a basic shortcode to embed a YouTube video. The actual embedment is done by an appropiate handler, called everytime the shortcode is used.
 
 ```js
-{
+const shortcodes = {
   youtube: (attrs) => {
-    return `<iframe src="https://www.youtube.com/embed/${attrs.youtube}"${attrs.width ? ` width="${attrs.width}"`: ''}${attrs.height ? ` height="${attrs.height}"`: ''}></iframe>`;
-  }
-}
+    return `<iframe src="https://www.youtube.com/embed/${attrs.youtube}"${attrs.width ? ` width="${attrs.width}"` : ''}${attrs.height ? ` height="${attrs.height}"` : ''}></iframe>`;
+  },
+};
 ```
 
 In addition, the page object of the current page (which includes/invokes the shortcode) gets passed into the shortcode handler function as its (optional) second parameter. This allows shortcodes to interact with the page context.
 
 ```js
-{
+const shortcodes = {
   photo: (attrs, page) => {
     const photo = page.images.find((item) => item.identifier === attrs.photo);
 
@@ -417,12 +420,12 @@ In addition, the page object of the current page (which includes/invokes the sho
           <img src="${photo.url}" alt="${photo.title}">
           ${photo.caption ? `<figcaption>${photo.caption}</figcaption>` : ''}
         </figure>
-      `;  
+      `;
     }
 
     return '';
-  }
-}
+  },
+};
 ```
 
 ## Configuration
@@ -434,7 +437,7 @@ CMS uses a [sane configuration by default](https://github.com/rasshofer/cms/blob
 Function which is called using the parameters `file` (i.e. the path of the template) and `data` (i.e. locals) and which is supposed to return a Promise that resolves with the compiled template. This is the place where you would implement your preferred/custom template engine.
 
 ```js
-(file, data) => Promise.resolve(template(fs.readFileSync(file, 'utf8'))(data))
+(file, data) => Promise.resolve(template(fs.readFileSync(file, 'utf8'))(data));
 ```
 
 You may want to use [consolidate](https://www.npmjs.com/package/consolidate), a template engine consolidation library.
@@ -448,13 +451,13 @@ Callback function which is called using the parameters `permalink` (i.e. the pla
 Default:
 
 ```js
-(permalink) => `${permalink}`
+(permalink) => `${permalink}`;
 ```
 
 Example:
 
 ```js
-(permalink) => `${permalink}/index.html`
+(permalink) => `${permalink}/index.html`;
 ```
 
 ### `base`
@@ -518,9 +521,7 @@ Array of extensions your content files may use.
 Default:
 
 ```js
-[
-  'md'
-]
+['md'];
 ```
 
 ### `extensions.templates`
@@ -530,9 +531,7 @@ Array of extensions your template files may use. In case you’re using a custom
 Default:
 
 ```js
-[
-  'tpl'
-]
+['tpl'];
 ```
 
 ### `extensions.images`
@@ -542,13 +541,7 @@ Array of extensions, your images within page content directories may use. These 
 Default:
 
 ```js
-[
-  'jpg',
-  'jpeg',
-  'gif',
-  'png',
-  'webp'
-]
+['jpg', 'jpeg', 'gif', 'png', 'webp'];
 ```
 
 ### `extensions.videos`
@@ -558,16 +551,7 @@ Array of extensions, your videos within page content directories may use. These 
 Default:
 
 ```js
-[
-  'mpg',
-  'mpeg',
-  'mp4',
-  'mov',
-  'avi',
-  'flv',
-  'ogv',
-  'webm'
-]
+['mpg', 'mpeg', 'mp4', 'mov', 'avi', 'flv', 'ogv', 'webm'];
 ```
 
 ### `extensions.sounds`
@@ -577,13 +561,7 @@ Array of extensions, your sounds within page content directories may use. These 
 Default:
 
 ```js
-[
-  'mp3',
-  'wav',
-  'm4a',
-  'ogg',
-  'oga'
-]
+['mp3', 'wav', 'm4a', 'ogg', 'oga'];
 ```
 
 ### `extensions.documents`
@@ -593,15 +571,7 @@ Array of extensions, your documents within page content directories may use. The
 Default:
 
 ```js
-[
-  'pdf',
-  'doc',
-  'xls',
-  'ppt',
-  'docx',
-  'xlsx',
-  'pptx'
-]
+['pdf', 'doc', 'xls', 'ppt', 'docx', 'xlsx', 'pptx'];
 ```
 
 ### `extensions.output`
@@ -625,10 +595,10 @@ Default: `{}`
 Example:
 
 ```js
-{
+const addons = {
   markdown: (input) => marked(input),
-  reverse: (input) => input.split('').reverse().join('')
-}
+  reverse: (input) => input.split('').reverse().join(''),
+};
 ```
 
 ### `shortcodes`
@@ -640,11 +610,11 @@ Default: `{}`
 Example:
 
 ```js
-{
+const shortcodes = {
   youtube: (attrs) => {
-    return `<iframe src="https://www.youtube.com/embed/${attrs.youtube}"${attrs.width ? ` width="${attrs.width}"`: ''}${attrs.height ? ` height="${attrs.height}"`: ''}></iframe>`;
-  }
-}
+    return `<iframe src="https://www.youtube.com/embed/${attrs.youtube}"${attrs.width ? ` width="${attrs.width}"` : ''}${attrs.height ? ` height="${attrs.height}"` : ''}></iframe>`;
+  },
+};
 ```
 
 ## Changelog
