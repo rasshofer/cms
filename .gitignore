@@ -2,3 +2,5 @@ node_modules
 coverage
 dist
 tests/build*
+site/dist
+site/cms-env.d.ts

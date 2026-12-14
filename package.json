@@ -49,7 +49,9 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit && tsc --project tests/types",
-    "test": "pnpm run lint && pnpm run typecheck && vitest run --coverage"
+    "test": "pnpm run lint && pnpm run typecheck && vitest run --coverage",
+    "site": "pnpm run build && node site/build.js",
+    "site:watch": "pnpm run build && node site/build.js --watch"
   },
   "dependencies": {
     "glob": "^15.0.3",
@@ -86,9 +88,11 @@
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "globals": "^17.15.0",
+    "marked": "^18.4.1",
     "prettier": "^3.10.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "shiki": "^4.6.1",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.75.0",
     "vitest": "^5.1.2"

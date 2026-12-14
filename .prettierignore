@@ -5,3 +5,7 @@ tests/__snapshots__
 pnpm-lock.yaml
 tests/types/cms-env.d.ts
 tests/content
+# Prettier would turn the `-----` separators of content files into `---`
+site/content
+site/dist
+site/cms-env.d.ts
