@@ -650,6 +650,12 @@ const shortcodes = {
 
 ## Changelog
 
+- 2.1.0
+  - Implement incremental builds (only changed pages are written, only changed files are copied, stale output gets removed) including the new `incremental` option and build summaries returned by `render()`
+  - Implement typed pages: generate TypeScript declarations from your content via `cms types` or the new `types` option, and look up pages via `page(url)` and `pages(pattern)`
+  - Implement watch mode via `cms watch` and `watch()`
+  - Ship an agent skill (`npx skills add rasshofer/cms`)
+  - Fix content file examples in the documentation using four instead of five dashes
 - 2.0.0
   - Migrate to TypeScript and ship type definitions
   - Publish as ES module and require Node.js 22 or newer
