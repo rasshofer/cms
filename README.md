@@ -2,33 +2,36 @@
 
 > An elegant and easy-to-use, file-based content management system for static pages
 
-[![Build Status](https://travis-ci.org/rasshofer/cms.svg)](https://travis-ci.org/rasshofer/cms)
+[![CI](https://github.com/rasshofer/cms/actions/workflows/ci.yml/badge.svg)](https://github.com/rasshofer/cms/actions/workflows/ci.yml)
 [![Coverage Status](https://coveralls.io/repos/github/rasshofer/cms/badge.svg)](https://coveralls.io/github/rasshofer/cms)
-[![Dependency Status](https://david-dm.org/rasshofer/cms/status.svg)](https://david-dm.org/rasshofer/cms)
-[![Dependency Status](https://david-dm.org/rasshofer/cms/dev-status.svg)](https://david-dm.org/rasshofer/cms)
 
 `cms` provides great flexibility without having to handle complicated installation steps or fighting with databases. It provides you all essentials, so you can focus on your contents. Regardless of whether you want to publish articles, galleries, simple pages, or big sized pages.
 
 ## Usage
+
+`cms` requires Node.js 22 or newer and is published as an ES module (including TypeScript type definitions).
 
 ```shell
 npm install --save-dev cms
 ```
 
 ```js
-const path = require('path');
-const cms = require('cms');
+import { resolve } from 'node:path';
+import cms from 'cms';
 
-cms({
-  paths: {
-    output: path.resolve(__dirname, 'build')
-  }
-}).render().then(() => {
+try {
+  await cms({
+    paths: {
+      output: resolve(import.meta.dirname, 'build')
+    }
+  }).render();
   console.log('Done.');
-}).catch((error) => {
+} catch (error) {
   console.error(error);
-});
+}
 ```
+
+(In CommonJS, use `const cms = require('cms').default;`.)
 
 ## Programmatic API
 
@@ -42,7 +45,7 @@ Returns: `Promise`
 
 > Returns the genesis page based on your configuration for further processing (e.g. headless use)
 
-Returns: `Page`
+Returns: `Page` (or `undefined` in case there is no genesis page)
 
 ### `cms(…).config()`
 
@@ -298,7 +301,7 @@ Example:
 
 ### `findPageByUrl(url, context)`
 
-Searches the page tree (starting at `context`, which equals the `genesis` page by default) recursively for the the page that has the URL `url`. This may be useful if you need to use properties of other pages located somewhere else in the page tree.
+Searches the page tree (starting at `context`, which equals the `genesis` page by default) recursively for the page that has the URL `url` and returns it (or `undefined` in case there is no matching page). This may be useful if you need to use properties of other pages located somewhere else in the page tree.
 
 Example:
 
@@ -348,7 +351,7 @@ In addition, the page object of the current page (which includes/invokes the sho
 
 ## Configuration
 
-CMS uses a [sane configuration by default](https://github.com/rasshofer/cms/blob/master/lib/defaults.js) that should cover most use cases. However, if you would like to adjust/extend the configuration, you can either create a file called `cms.js` within the root directory (where you’re running `cms` in) which exports the configuration object or pass the configuration object into your `cms` function call. In both cases, `cms` expects to receive a proper JavaScript object containing some of the following properties.
+CMS uses a [sane configuration by default](https://github.com/rasshofer/cms/blob/master/lib/defaults.ts) that should cover most use cases. However, if you would like to adjust/extend the configuration, you can either create a file called `cms.js` within the root directory (where you’re running `cms` in) which exports the configuration object (as `export default` or `module.exports`) or pass the configuration object into your `cms` function call. In both cases, `cms` expects to receive a proper JavaScript object containing some of the following properties.
 
 ### `template`
 

@@ -1,18 +1,20 @@
-const fs = require('fs');
-const path = require('path');
-const cms = require('..');
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import cms from '../cms.js';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const instance = cms({
   base: '/demo',
   paths: {
-    content: path.resolve(__dirname, 'content'),
-    templates: path.resolve(__dirname, 'templates'),
-    output: path.resolve(__dirname, 'build'),
+    content: resolve(__dirname, 'content'),
+    templates: resolve(__dirname, 'templates'),
+    output: resolve(__dirname, 'build'),
   },
   extensions: {
-    templates: [
-      'ejs',
-    ],
+    templates: ['ejs'],
   },
   shortcodes: {
     highlight: (attrs) => `<span class="highlight">${attrs.highlight}</span>`,
@@ -21,7 +23,7 @@ const instance = cms({
 
 const invalid = cms({
   paths: {
-    content: path.resolve(__dirname, 'invalid'),
+    content: resolve(__dirname, 'invalid'),
   },
 });
 
@@ -40,27 +42,34 @@ describe('Config', () => {
     expect(result).toBeDefined();
   });
 
-  it('provides proper default values', () => {
-    expect.assertions(4);
-
-    const tpl = path.resolve(__dirname, 'templates', 'home.ejs');
+  it('provides proper default values', async () => {
+    const tpl = resolve(__dirname, 'templates', 'home.ejs');
 
     expect(result.base).toEqual('/demo');
     expect(result.separators).toMatchSnapshot();
     expect(result.extensions).toMatchSnapshot();
 
-    result.template(tpl, {
+    const data = await result.template(tpl, {
       title: 'Title',
       text: 'Text',
-      shortcodes: (input) => input,
-    }).then((data) => {
-      expect(data).toMatchSnapshot();
+      shortcodes: (input: string) => input,
     });
+
+    expect(data).toMatchSnapshot();
+  });
+
+  it('replaces default arrays instead of merging them', () => {
+    const custom = cms({
+      paths: { content: resolve(__dirname, 'content') },
+      extensions: { images: ['png'] },
+    });
+
+    expect(custom.config().extensions.images).toEqual(['png']);
   });
 });
 
 describe('Parsing', () => {
-  const result = instance.get();
+  const result = instance.get()!;
   const invalidResult = invalid.get();
 
   it('provides the genesis page', () => {
@@ -68,18 +77,18 @@ describe('Parsing', () => {
     expect(result.page).toBeUndefined();
     expect(result.genesis).toEqual(result);
     expect(result.someWeirdFieldName).toEqual('Test');
-    expect(invalidResult).toEqual(false);
+    expect(invalidResult).toBeUndefined();
   });
 
   it('provides the right page tree', () => {
     expect(result.hasChildren).toEqual(true);
     expect(result.children.length).toEqual(4);
-    expect(result.children.filter((item) => item.visible === true).length).toEqual(3);
-    expect(result.children.filter((item) => item.invisible === true).length).toEqual(1);
+    expect(result.children.filter((item) => item.visible).length).toEqual(3);
+    expect(result.children.filter((item) => item.invisible).length).toEqual(1);
   });
 
   it('provides images', () => {
-    const a = result.children[0];
+    const [a] = result.children;
 
     expect(a.hasFiles).toEqual(true);
     expect(a.hasImages).toEqual(true);
@@ -98,16 +107,17 @@ describe('Parsing', () => {
 
     expect(result.findPageByUrl).toBeDefined();
     expect(b).toBeDefined();
-    expect(result.findPageByUrl('/abc')).toEqual(false);
+    expect(result.findPageByUrl('/abc')).toBeUndefined();
     expect(result.findPageByUrl()).toEqual(result);
-    expect(result.findPageByUrl('/a', b)).toBeDefined();
-    expect(result.findPageByUrl('')).toEqual(false);
+    expect(result.findPageByUrl('/b/a', b)).toBeDefined();
+    expect(result.findPageByUrl('/a', b)).toBeUndefined();
+    expect(result.findPageByUrl('')).toBeUndefined();
   });
 
   it('provides access to the genesis page', () => {
     const ba = result.findPageByUrl('/b/a');
 
-    expect(ba.genesis).toEqual(result);
+    expect(ba?.genesis).toEqual(result);
   });
 
   it('provides access to the basepath helper', () => {
@@ -158,36 +168,64 @@ describe('Parsing', () => {
     const sub = result.findPageByUrl('/virtual/abc');
 
     expect(main).toEqual(virtualPage);
-    expect(main.title).toEqual('This is a virtual page');
-    expect(sub.title).toEqual('This is a virtual sub page');
-    expect(sub.parent).toEqual(main);
-    expect(sub.genesis).toEqual(result);
-    expect(main.children[0].title).toEqual('This is a virtual sub page');
-    expect(main.children[1].title).toEqual('This is a virtual sub page with index 1');
-    expect(main.children[2].title).toEqual('This is a virtual sub page with index 2');
+    expect(main?.title).toEqual('This is a virtual page');
+    expect(sub?.title).toEqual('This is a virtual sub page');
+    expect(sub?.parent).toEqual(main);
+    expect(sub?.genesis).toEqual(result);
+    expect(main?.children[0].title).toEqual('This is a virtual sub page');
+    expect(main?.children[1].title).toEqual(
+      'This is a virtual sub page with index 1',
+    );
+    expect(main?.children[2].title).toEqual(
+      'This is a virtual sub page with index 2',
+    );
   });
 });
 
 describe('Render', () => {
   it('renders pages properly', async () => {
-    expect.assertions(4);
-
-    const output = path.resolve(__dirname, 'build');
+    const output = resolve(__dirname, 'build');
 
     await instance.render();
 
-    expect(fs.readFileSync(path.resolve(output, 'index.html'), 'utf8')).toMatchSnapshot();
-    expect(fs.existsSync(path.resolve(output, 'a', 'a.gif'))).toEqual(true);
-    expect(fs.existsSync(path.resolve(output, 'a', 'b.gif'))).toEqual(true);
-    expect(fs.existsSync(path.resolve(output, 'b', 'a', 'index.html'))).toEqual(true);
+    expect(
+      readFileSync(resolve(output, 'index.html'), 'utf8'),
+    ).toMatchSnapshot();
+    expect(existsSync(resolve(output, 'a', 'a.gif'))).toEqual(true);
+    expect(existsSync(resolve(output, 'a', 'b.gif'))).toEqual(true);
+    expect(existsSync(resolve(output, 'b', 'a', 'index.html'))).toEqual(true);
+    expect(existsSync(resolve(output, 'virtual', 'one', 'index.html'))).toEqual(
+      true,
+    );
+  });
+
+  it('keeps shortcodes separate per instance', async () => {
+    const output = resolve(__dirname, 'build-other');
+    const other = cms({
+      paths: {
+        content: resolve(__dirname, 'content'),
+        templates: resolve(__dirname, 'templates'),
+        output,
+      },
+      extensions: {
+        templates: ['ejs'],
+      },
+    });
+
+    await instance.render();
+    await other.render();
+
+    expect(readFileSync(resolve(output, 'index.html'), 'utf8')).toContain(
+      '(highlight: Lorem ipsum)',
+    );
   });
 
   it('handles a missing genesis page', async () => {
-    await expect(invalid.render()).rejects.toThrow();
+    await expect(invalid.render()).rejects.toThrow('Missing genesis page.');
   });
 
   it('handles missing templates', async () => {
-    const result = instance.get();
+    const result = instance.get()!;
 
     result.addVirtualPage({
       identifier: 'missing-template',
@@ -195,6 +233,8 @@ describe('Render', () => {
       title: 'Test',
     });
 
-    await expect(instance.render()).rejects.toThrow();
+    await expect(instance.render()).rejects.toThrow(
+      'Missing template: does-not-exist',
+    );
   });
 });

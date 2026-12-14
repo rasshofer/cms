@@ -1,0 +1,3 @@
+minimumReleaseAgeExclude:
+  - prettier@3.10.3
+  - shortcodes@2.0.0
