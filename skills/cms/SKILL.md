@@ -88,7 +88,7 @@ Shortcodes are only expanded where a template calls `shortcodes(...)`:
 
 Page and file `url`s already contain `base`; only use `basepath()` for hand-written paths such as `basepath('/css/style.css')` (it never adds `base` twice).
 
-Use another engine by setting `template: (file, data, { page, site, shortcodes }) => Promise<string>` (and `extensions.templates`). See [references/api.md](references/api.md) for the full page object and helper semantics.
+Use another engine by setting `template: (file, data) => Promise<string>` (and `extensions.templates`). `data[templateContext]` (`import { templateContext } from 'cms'`) holds `{ page, site, shortcodes }` with the actual page object, for engines that need more than the merged locals. See [references/api.md](references/api.md) for the full page object and helper semantics.
 
 ### React templates
 

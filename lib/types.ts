@@ -11,6 +11,12 @@ export type ShortcodeHandler = (
   page: Page,
 ) => string;
 
+/**
+ * Key of the template context within the data passed to template functions
+ * (a symbol, so template engines ignore it)
+ */
+export const templateContext: unique symbol = Symbol.for('cms.templateContext');
+
 /** Passed to template functions in addition to the merged data */
 export type TemplateContext = {
   /** The page being rendered (not a copy) */
@@ -21,10 +27,13 @@ export type TemplateContext = {
 };
 
 export type Options = {
+  // Only two parameters, as engines like consolidate treat a third one as
+  // callback
   template: (
     file: string,
-    data: Record<string, unknown>,
-    context: TemplateContext,
+    data: Record<string, unknown> & {
+      [templateContext]?: TemplateContext;
+    },
   ) => Promise<string>;
   permalink: (permalink: string) => string;
   base: string;

@@ -10,7 +10,13 @@ import {
   type ReactElement,
 } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { Cms, Page, TemplateName, TemplatePage } from './cms.js';
+import {
+  templateContext,
+  type Cms,
+  type Page,
+  type TemplateName,
+  type TemplatePage,
+} from './cms.js';
 import type { Options } from './lib/types.js';
 
 export type TemplateProps<Name extends TemplateName = TemplateName> = {
@@ -104,6 +110,18 @@ const compile = async (file: string): Promise<Compiled> => {
   };
 };
 
+// Compiled templates are imported from `data:` URLs, which would make stack
+// traces unreadable
+const withFile = (error: unknown, file: string): unknown => {
+  if (error instanceof Error && error.stack) {
+    error.stack = error.stack.replace(
+      /data:text\/javascript;base64,[\w+/=]+/g,
+      file,
+    );
+  }
+  return error;
+};
+
 /** Renders `.tsx` (or `.jsx`) templates with React (as static HTML) */
 export const react = ({
   doctype = '<!doctype html>',
@@ -124,15 +142,26 @@ export const react = ({
     return (await compiled).component;
   };
 
-  return async (file, _data, { page, site, shortcodes }) => {
-    const component = await load(file);
-    const html = renderToStaticMarkup(
-      createElement(component, {
-        page: page as TemplatePage<TemplateName>,
-        site,
-        shortcodes,
-      }),
-    );
+  return async (file, data) => {
+    const context = data[templateContext];
+    if (!context) {
+      throw new Error('Missing template context (render via cms)');
+    }
+
+    const { page, site, shortcodes } = context;
+    let html: string;
+    try {
+      const component = await load(file);
+      html = renderToStaticMarkup(
+        createElement(component, {
+          page: page as TemplatePage<TemplateName>,
+          site,
+          shortcodes,
+        }),
+      );
+    } catch (error) {
+      throw withFile(error, file);
+    }
 
     return html.startsWith('<html') ? `${doctype}${html}` : html;
   };

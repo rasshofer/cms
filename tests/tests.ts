@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -49,18 +49,42 @@ describe('Config', () => {
     expect(result.separators).toMatchSnapshot();
     expect(result.extensions).toMatchSnapshot();
 
-    const data = await result.template(
-      tpl,
-      {
-        title: 'Title',
-        text: 'Text',
-        shortcodes: (input: string) => input,
-      },
-      // Not used by the default template function
-      undefined as never,
-    );
+    const data = await result.template(tpl, {
+      title: 'Title',
+      text: 'Text',
+      shortcodes: (input: string) => input,
+    });
 
     expect(data).toMatchSnapshot();
+  });
+
+  it('supports template engines with a callback as third parameter', async () => {
+    // Like consolidate, which renders via a callback if one is passed
+    function engine(
+      file: string,
+      data: Record<string, unknown>,
+      callback?: (error: null, html: string) => void,
+    ): Promise<string> {
+      if (callback) {
+        callback(null, 'Callback');
+        return new Promise(() => {});
+      }
+      return Promise.resolve(`${data.title}`);
+    }
+
+    const output = resolve(__dirname, 'build-engine');
+    await cms({
+      template: engine,
+      paths: {
+        content: resolve(__dirname, 'content'),
+        templates: resolve(__dirname, 'templates'),
+        output,
+      },
+      extensions: { templates: ['ejs'] },
+    }).render();
+
+    expect(readFileSync(resolve(output, 'index.html'), 'utf8')).toEqual('Home');
+    rmSync(output, { recursive: true, force: true });
   });
 
   it('replaces default arrays instead of merging them', () => {

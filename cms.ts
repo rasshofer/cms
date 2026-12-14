@@ -17,7 +17,11 @@ import type { Page } from './lib/page.js';
 import { generateTypes, pageKey } from './lib/typegen.js';
 import { createWatch } from './lib/watch.js';
 import type { PageAt, PagesMatching, PageUrl } from './lib/typed.js';
-import type { Options, PartialOptions } from './lib/types.js';
+import {
+  templateContext,
+  type Options,
+  type PartialOptions,
+} from './lib/types.js';
 
 export type { File } from './lib/file.js';
 export type { FilePage } from './lib/file-page.js';
@@ -39,6 +43,7 @@ export type {
   TemplateContext,
   VirtualPageProperties,
 } from './lib/types.js';
+export { templateContext } from './lib/types.js';
 export type { VirtualPage } from './lib/virtual-page.js';
 export type { Watcher, WatchOptions } from './lib/watch.js';
 
@@ -126,11 +131,14 @@ const compileTemplate = (
       expandShortcodes(input, context, options),
   });
 
-  return options.template(template, locals, {
-    page,
-    site,
-    shortcodes: (input, context = page) =>
-      expandShortcodes(input, context, options),
+  return options.template(template, {
+    ...locals,
+    [templateContext]: {
+      page,
+      site,
+      shortcodes: (input, context = page) =>
+        expandShortcodes(input, context, options),
+    },
   });
 };
 

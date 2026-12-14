@@ -152,6 +152,42 @@ describe('React templates', () => {
     expect(read('a/index.html')).toEqual('<p>index.html a</p>');
   });
 
+  it('refers to templates instead of compiled code in stack traces', async () => {
+    const templates = join(root, 'templates');
+    mkdirSync(templates);
+    writeFileSync(join(templates, 'home.tsx'), 'export default () => null;');
+    writeFileSync(
+      join(templates, 'page.tsx'),
+      `export default () => { throw new Error('Broken'); };`,
+    );
+
+    const error = await site(templates)
+      .render()
+      .catch((error: Error) => error);
+
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).stack).toContain(join(templates, 'page.tsx'));
+    expect((error as Error).stack).not.toContain('data:');
+  });
+
+  it('passes on thrown values other than errors', async () => {
+    const templates = join(root, 'templates');
+    mkdirSync(templates);
+    writeFileSync(join(templates, 'home.tsx'), 'export default () => null;');
+    writeFileSync(
+      join(templates, 'page.tsx'),
+      `export default () => { throw 'Broken'; };`,
+    );
+
+    await expect(site(templates).render()).rejects.toEqual('Broken');
+  });
+
+  it('requires the template context', async () => {
+    await expect(react()('page.tsx', {})).rejects.toThrow(
+      'Missing template context',
+    );
+  });
+
   it('reports errors and recovers once they are fixed', async () => {
     const templates = join(root, 'templates');
     mkdirSync(templates);

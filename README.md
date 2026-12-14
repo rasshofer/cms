@@ -515,7 +515,9 @@ CMS uses a [sane configuration by default](https://github.com/rasshofer/cms/blob
 
 ### `template`
 
-Function which is called using the parameters `file` (i.e. the path of the template), `data` (i.e. locals), and `context` (`{ page, site, shortcodes }`, i.e. the actual page being rendered, the `cms` instance, and the shortcode function) and which is supposed to return a Promise that resolves with the compiled template. This is the place where you would implement your preferred/custom template engine.
+Function which is called using the parameters `file` (i.e. the path of the template) and `data` (i.e. locals) and which is supposed to return a Promise that resolves with the compiled template. This is the place where you would implement your preferred/custom template engine.
+
+In addition, `data[templateContext]` (`import { templateContext } from 'cms'`) holds `{ page, site, shortcodes }`, i.e. the actual page being rendered (not a copy), the `cms` instance, and the shortcode function. It uses a symbol as key, so template engines ignore it.
 
 ```js
 (file, data) => Promise.resolve(template(fs.readFileSync(file, 'utf8'))(data));
@@ -700,6 +702,9 @@ const shortcodes = {
 
 ## Changelog
 
+- 2.2.1
+  - Fix template engines treating a third parameter as callback (e.g. `consolidate`), which failed or hung since 2.2.0: the page being rendered, the site, and `shortcodes` are now passed via `data[templateContext]` instead of a third argument
+  - Show template paths instead of compiled code in stack traces of React template errors
 - 2.2.0
   - Implement React templates via `cms/react` (static HTML, typed props via `TemplateProps`, recompiled on changes)
   - Template functions receive the page being rendered, the site, and `shortcodes` as third argument
