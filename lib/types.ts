@@ -14,6 +14,7 @@ export type Options = {
   template: (file: string, data: Record<string, unknown>) => Promise<string>;
   permalink: (permalink: string) => string;
   base: string;
+  incremental: boolean;
   paths: {
     content: string;
     templates: string;

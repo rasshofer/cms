@@ -6,6 +6,9 @@ import { pathToFileURL } from 'node:url';
 import { error, success } from 'leprechaun';
 import cms, { type PartialOptions } from './cms.js';
 
+const count = (value: number, noun: string): string =>
+  `${value} ${noun}${value === 1 ? '' : 's'}`;
+
 const readCustomConfig = async (): Promise<PartialOptions> => {
   const file = resolve(process.cwd(), 'cms.js');
 
@@ -19,8 +22,15 @@ const readCustomConfig = async (): Promise<PartialOptions> => {
 };
 
 try {
-  await cms(await readCustomConfig()).render();
-  success('Done.');
+  const { pages, files, removed } = await cms(
+    await readCustomConfig(),
+  ).render();
+
+  success(
+    `Done. ${count(pages.written, 'page')} written (${pages.unchanged} unchanged), ` +
+      `${count(files.copied, 'file')} copied (${files.unchanged} unchanged), ` +
+      `${count(removed, 'stale file')} removed.`,
+  );
 } catch (err) {
   error('Error.');
   console.error(err);

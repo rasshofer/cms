@@ -39,7 +39,17 @@ try {
 
 > Renders the page(s) based on your configuration
 
-Returns: `Promise`
+Builds are incremental by default (see the `incremental` option below): pages are only written if their output changed, files are only copied if they changed, and anything within the output directory that is not part of the build anymore gets removed.
+
+Returns: `Promise` that resolves with a summary of the build
+
+```js
+{
+  pages: { written: 1, unchanged: 41 },
+  files: { copied: 0, unchanged: 128 },
+  removed: 0
+}
+```
 
 ### `cms(…).get()`
 
@@ -389,6 +399,14 @@ Default: ∅
 
 Example: `/wiki`
 
+### `incremental`
+
+Whether to build incrementally. All pages are still rendered on every build (as any page may depend on any other page, e.g. via navigations), but only pages whose output changed are written. Files are only copied if their size or modification time changed. Anything within the output directory that is not part of the build anymore (e.g. pages or files you removed) gets deleted, so the output always matches a full build.
+
+Set to `false` to delete the entire output directory and build everything from scratch on every build.
+
+Default: `true`
+
 ### `paths.content`
 
 Path to the directory containing all your content.
@@ -554,12 +572,6 @@ Example:
   }
 }
 ```
-
-## Roadmap
-
-Currently I’m working on the following.
-
-- Support for incremental builds (i.e. to speed up builds)
 
 ## Changelog
 

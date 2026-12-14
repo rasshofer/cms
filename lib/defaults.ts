@@ -8,6 +8,7 @@ export const defaults: Options = {
     Promise.resolve(template(readFileSync(file, 'utf8'))(data)),
   permalink: (permalink) => `${permalink}`,
   base: '',
+  incremental: true,
   paths: {
     content: resolve(process.cwd(), 'content'),
     templates: resolve(process.cwd(), 'templates'),
