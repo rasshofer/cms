@@ -1,10 +1,10 @@
 import type { TemplateProps } from '../../react.js';
 
 // Fragment without an `<html>` element (no doctype)
-export default function Page({ page }: TemplateProps) {
+export default function Page({ page }: TemplateProps<'page'>) {
   return (
     <>
-      <h1>{page.title as string}</h1>
+      <h1>{page.title}</h1>
       <p>{`<${page.get('text', 'No text')}>`}</p>
       {page.images.map((image) => (
         <img

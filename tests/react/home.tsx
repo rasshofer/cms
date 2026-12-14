@@ -1,11 +1,13 @@
-import { Html, type TemplateProps } from '../../react.js';
+import { Shortcodes, type TemplateProps } from '../../react.js';
 import { Layout } from './components/layout.js';
 
-export default function Home({ page, site, shortcodes }: TemplateProps) {
+export default function Home({ page, site }: TemplateProps<'home'>) {
   return (
-    <Layout title={page.title as string} site={site}>
-      <h1>{page.title as string}</h1>
-      <Html as="p" className="text" html={shortcodes(page.text as string)} />
+    <Layout title={page.title} site={site}>
+      <h1>{page.title}</h1>
+      <p className="text">
+        <Shortcodes text={page.text} />
+      </p>
     </Layout>
   );
 }

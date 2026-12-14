@@ -1,7 +1,7 @@
 {
   "name": "cms",
   "version": "2.2.0",
-  "description": "An elegant and easy-to-use, file-based content management system for static pages",
+  "description": "Static sites from plain text files",
   "author": {
     "name": "Thomas Rasshofer",
     "email": "hello@thomasrasshofer.com",

@@ -18,11 +18,11 @@ export const Layout = ({
       <img src="/logo.svg" alt="Logo" />
       <nav>
         {site
-          .get()
-          ?.children.filter((page) => page.visible)
+          .page('/')
+          .children.filter((page) => page.visible)
           .map((page) => (
             <a key={page.url} href={page.url}>
-              {page.title as string}
+              {page.title}
             </a>
           ))}
       </nav>

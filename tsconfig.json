@@ -24,5 +24,12 @@
     "tests/**/*.tsx",
     "types/**/*.d.ts"
   ],
-  "exclude": ["node_modules", "dist", "coverage", "tests/build*", "tests/types"]
+  "exclude": [
+    "node_modules",
+    "dist",
+    "coverage",
+    "tests/build*",
+    "tests/types",
+    "tests/react"
+  ]
 }

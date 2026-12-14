@@ -7,6 +7,6 @@
       "cms": ["../../cms.ts"]
     }
   },
-  "include": ["*.ts", "../../types/**/*.d.ts"],
+  "include": ["*.ts", "../react/**/*.tsx", "../../types/**/*.d.ts"],
   "exclude": []
 }

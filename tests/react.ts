@@ -12,9 +12,9 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import cms, { type PartialOptions } from '../cms.js';
-import { createElement } from 'react';
+import { createElement, type Context } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { Html, react } from '../react.js';
+import { Html, react, Shortcodes } from '../react.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -75,7 +75,76 @@ describe('React templates', () => {
     expect(html).toContain('<img src="/a/a.gif" width="1" height="1" alt=""/>');
   });
 
-  it('renders trusted HTML', () => {
+  it('expands shortcodes with the page being rendered or a given one', async () => {
+    const templates = join(root, 'templates');
+    mkdirSync(templates);
+    writeFileSync(join(templates, 'home.tsx'), 'export default () => null;');
+    writeFileSync(
+      join(templates, 'page.tsx'),
+      `import { Shortcodes } from '${resolve(__dirname, '..', 'react.ts')}';
+      export default ({ page }) => (
+        <>
+          <p><Shortcodes text="(title: x) <b>raw</b>" /></p>
+          <Shortcodes text="(title: x)" context={page.genesis} />
+        </>
+      );`,
+    );
+
+    await site(templates, {
+      shortcodes: { title: (_, page) => `<i>${page.title}</i>` },
+    }).render();
+
+    expect(read('a/index.html')).toEqual(
+      '<p><i>A</i> <b>raw</b></p><i>Home</i>',
+    );
+  });
+
+  it('collects shortcodes in the rendering context', () => {
+    // The context the adapter provides for every template
+    const { Provider } = (globalThis as Record<symbol, Context<unknown>>)[
+      Symbol.for('cms.react.context')
+    ]!;
+    const rendering = {
+      template: { shortcodes: (text: string) => text.toUpperCase() },
+      chunks: [],
+    };
+
+    expect(
+      renderToStaticMarkup(
+        createElement(
+          Provider,
+          { value: rendering },
+          createElement(Shortcodes, { text: 'a' }),
+          createElement(Shortcodes, { text: 'b' }),
+        ),
+      ),
+    ).toEqual(
+      '<cms-shortcodes data-index="0"></cms-shortcodes><cms-shortcodes data-index="1"></cms-shortcodes>',
+    );
+    expect(rendering.chunks).toEqual(['A', 'B']);
+  });
+
+  it('removes placeholders without shortcodes', async () => {
+    const templates = join(root, 'templates');
+    mkdirSync(templates);
+    writeFileSync(join(templates, 'home.tsx'), 'export default () => null;');
+    writeFileSync(
+      join(templates, 'page.tsx'),
+      'export default () => <p><cms-shortcodes data-index="9" /></p>;',
+    );
+
+    await site(templates).render();
+
+    expect(read('a/index.html')).toEqual('<p></p>');
+  });
+
+  it('requires templates for shortcodes', () => {
+    expect(() =>
+      renderToStaticMarkup(createElement(Shortcodes, { text: 'Text' })),
+    ).toThrow('Shortcodes can only be used in templates rendered by cms');
+  });
+
+  it('renders trusted HTML (deprecated)', () => {
     expect(
       renderToStaticMarkup(createElement(Html, { html: '<b>Bold</b>' })),
     ).toEqual('<div><b>Bold</b></div>');

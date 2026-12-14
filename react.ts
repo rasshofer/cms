@@ -4,8 +4,11 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build, type Plugin } from 'esbuild';
 import {
+  createContext,
   createElement,
+  useContext,
   type ComponentType,
+  type Context,
   type HTMLAttributes,
   type ReactElement,
 } from 'react';
@@ -17,7 +20,7 @@ import {
   type TemplateName,
   type TemplatePage,
 } from './cms.js';
-import type { Options } from './lib/types.js';
+import type { Options, TemplateContext } from './lib/types.js';
 
 export type TemplateProps<Name extends TemplateName = TemplateName> = {
   page: TemplatePage<Name>;
@@ -30,6 +33,22 @@ export type ReactOptions = {
   /** Prepended to templates rendering an `<html>` element */
   doctype?: string;
 };
+
+// Provided to every template; `chunks` collects the HTML of `Shortcodes`,
+// which is inserted after rendering (React can't output HTML without an
+// element around it)
+type Rendering = { template: TemplateContext; chunks: string[] };
+
+// Shared via a global symbol, so copies of this module (e.g. bundled into a
+// template) use the same context
+const contextKey = Symbol.for('cms.react.context');
+const RenderingContext: Context<Rendering | null> = ((
+  globalThis as Record<symbol, unknown>
+)[contextKey] ??= createContext<Rendering | null>(
+  null,
+)) as Context<Rendering | null>;
+
+const placeholder = 'cms-shortcodes';
 
 type Compiled = {
   // Files the template consists of (including imported components) and their
@@ -149,31 +168,66 @@ export const react = ({
     }
 
     const { page, site, shortcodes } = context;
+    const rendering: Rendering = { template: context, chunks: [] };
     let html: string;
     try {
       const component = await load(file);
       html = renderToStaticMarkup(
-        createElement(component, {
-          page: page as TemplatePage<TemplateName>,
-          site,
-          shortcodes,
-        }),
+        createElement(
+          RenderingContext.Provider,
+          { value: rendering },
+          createElement(component, {
+            page: page as TemplatePage<TemplateName>,
+            site,
+            shortcodes,
+          }),
+        ),
       );
     } catch (error) {
       throw withFile(error, file);
     }
 
+    html = html.replace(
+      new RegExp(`<${placeholder} data-index="(\\d+)"></${placeholder}>`, 'g'),
+      (_, index: string) => rendering.chunks[Number(index)] ?? '',
+    );
+
     return html.startsWith('<html') ? `${doctype}${html}` : html;
   };
 };
 
+export type ShortcodesProps = {
+  /** Content with shortcodes, e.g. a field of the page */
+  text: string;
+  /** Page passed to shortcode handlers (default: the page being rendered) */
+  context?: Page;
+};
+
+/**
+ * Outputs content with its shortcodes expanded, without any element around it
+ * (the content itself is output as it is, like in other template engines)
+ */
+export const Shortcodes = ({
+  text,
+  context,
+}: ShortcodesProps): ReactElement => {
+  const rendering = useContext(RenderingContext);
+  if (!rendering) {
+    throw new Error('Shortcodes can only be used in templates rendered by cms');
+  }
+
+  const index =
+    rendering.chunks.push(rendering.template.shortcodes(text, context)) - 1;
+
+  return createElement(placeholder, { 'data-index': String(index) });
+};
+
+/** @deprecated Use `Shortcodes` for content (to be removed in 3.0.0) */
 export type HtmlProps = HTMLAttributes<HTMLElement> & {
-  /** Trusted HTML, e.g. the result of `shortcodes()` */
   html: string;
-  /** Element to render the HTML into */
   as?: string;
 };
 
-/** Renders HTML without escaping it */
+/** @deprecated Use `Shortcodes` for content (to be removed in 3.0.0) */
 export const Html = ({ html, as = 'div', ...props }: HtmlProps): ReactElement =>
   createElement(as, { ...props, dangerouslySetInnerHTML: { __html: html } });

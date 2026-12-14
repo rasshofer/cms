@@ -1,15 +1,15 @@
 # CMS
 
-> An elegant and easy-to-use, file-based content management system for static pages
+> Static sites from plain text files
 
 [![CI](https://github.com/rasshofer/cms/actions/workflows/ci.yml/badge.svg)](https://github.com/rasshofer/cms/actions/workflows/ci.yml)
 [![Coverage Status](https://coveralls.io/repos/github/rasshofer/cms/badge.svg)](https://coveralls.io/github/rasshofer/cms)
 
-`cms` provides great flexibility without having to handle complicated installation steps or fighting with databases. It provides you all essentials, so you can focus on your contents. Regardless of whether you want to publish articles, galleries, simple pages, or big sized pages.
+CMS turns a folder of plain text files into a static website. Folders are pages, text files hold their fields, and templates in any engine you like turn them into HTML. There is no database to run and no admin interface to learn, and your content stays readable, diffable, and easy to move.
 
 ## Usage
 
-`cms` requires Node.js 22 or newer and is published as an ES module (including TypeScript type definitions).
+CMS requires Node.js 22 or newer and is published as an ES module (including TypeScript type definitions).
 
 ```shell
 npm install --save-dev cms
@@ -112,7 +112,7 @@ Returns: `Object` with a `close` method
 
 ## TypeScript
 
-`cms` can generate types from your actual content files. This gives you autocompletion and type checking for page URLs, templates, and fields.
+CMS can generate types from your actual content files. This gives you autocompletion and type checking for page URLs, templates, and fields.
 
 ```shell
 cms types
@@ -164,23 +164,19 @@ export default {
 };
 ```
 
-Each template’s default export is a component receiving the page being rendered, the site (`site.page()`, `site.pages()`, `site.config()`, …), and `shortcodes()`:
+Each template’s default export is a component receiving the page being rendered, the site (`site.page()`, `site.pages()`, `site.config()`, …), and a `shortcodes()` function:
 
 ```tsx
 // templates/post.tsx
-import { Html, type TemplateProps } from 'cms/react';
+import { Shortcodes, type TemplateProps } from 'cms/react';
 import { Layout } from './components/layout';
 
-export default function Post({
-  page,
-  site,
-  shortcodes,
-}: TemplateProps<'post'>) {
+export default function Post({ page, site }: TemplateProps<'post'>) {
   return (
     <Layout title={page.title} site={site}>
       <h1>{page.title}</h1>
       <time>{page.publishedAt}</time>
-      <Html html={shortcodes(page.text)} />
+      <Shortcodes text={page.text} />
     </Layout>
   );
 }
@@ -188,7 +184,7 @@ export default function Post({
 
 - Templates are compiled with [esbuild](https://esbuild.github.io/) including everything they import (e.g. shared components), and are compiled again whenever one of those files changes (e.g. during `cms watch`). Packages are imported from your project’s `node_modules`.
 - With generated types (see »TypeScript« above), `TemplateProps<'post'>` types `page` according to all pages using the `post` template. Use `"module": "preserve"` (or `"moduleResolution": "bundler"`) and `"jsx": "react-jsx"` in your `tsconfig.json`.
-- React escapes all text. Use `<Html html={…} />` for trusted HTML such as the result of `shortcodes()` or a Markdown addon (rendered into a `div`, or the element given via `as`).
+- React escapes all text. `<Shortcodes text={page.text} />` outputs a field with its shortcodes expanded, without any element around it (wrap it yourself, e.g. in a `<section>`). Pass `context` to use another page for the shortcode handlers. The field itself is output as it is, just like with other template engines. To convert Markdown, expand shortcodes with the `shortcodes()` prop and render the result with your Markdown library’s React component.
 - Templates rendering an `<html>` element get a doctype (`react({ doctype: … })` to change it); others are output as they are.
 - Output is static HTML without any client-side JavaScript. Note that React adds `<link rel="preload" as="image">` for images (into `<head>` for whole documents), unless they use `loading="lazy"`.
 
@@ -208,13 +204,13 @@ cms
 
 ## Agent skill
 
-`cms` ships an [Agent Skill](https://skills.sh/) that teaches coding agents (Claude Code, Cursor, Codex, …) how `cms` sites are structured and built, so they don’t have to derive it from the source code every time.
+CMS ships an [Agent Skill](https://skills.sh/) that teaches coding agents (Claude Code, Cursor, Codex, …) how CMS sites are structured and built, so they don’t have to derive it from the source code every time.
 
 ```shell
 npx skills add rasshofer/cms
 ```
 
-As the skill is also part of the npm package, you can keep it in sync with the installed version of `cms` instead.
+As the skill is also part of the npm package, you can keep it in sync with the installed version of CMS instead.
 
 ```shell
 npx skills sync
@@ -222,51 +218,42 @@ npx skills sync
 
 ## Content and structure
 
-Content creation can be done very quick and easy. For each page, a folder containing a text file is placed within the `content` folder. While the folder names form the URLs, the name of the text file determines which template is used by the system. Using numbers as prefixes in front of the folder name, you’re able to order/sort the pages. In addition, those prefixes decide whether a page is 'visible' or 'invisible' – this may be used to control which sub pages are listed in menus, for example (see 'Visible and invisible pages' below for more details).
+A site’s content lives in the `content` folder, and the folders inside it are the structure of your site: every folder that contains a content file becomes a page, nested as deeply as you like. The folder `content/1-blog/1-hello-world`, for example, becomes the page `/blog/hello-world`.
 
-## Managing content
+The content file inside a folder serves two purposes. Its fields are the page’s content, and its name picks the template: `post.md` is rendered with the `post` template, `page.md` with `page`. Folders without a content file are skipped, including everything inside them. The content file directly inside the `content` folder is your home page.
 
-All your site’s content is located in the `content` folder. The structure of your site will be identical to the structure inside this folder. So, if you have a `projects` folder inside your content folder, your site will automatically have a `http://example.com/projects` page.
+### Sorting pages and building menus
 
-The content text files are divisible by a YAML-ish syntax into any number of fields. Those fields allow you an unlimited use of the API in templates to display or to control the output of the content. The data structure is modifiable at any time. In addition, the flexibility of the data structure allows creating pages that require a variety of different content types and templates.
+A number followed by a dash at the start of a folder name sets the page’s position among its siblings:
 
-You can put as many subfolders inside of folders as you like to build the structure of your site.
+```plain
+content/
+├── 1-blog/
+├── 2-about/
+├── 3-contact/
+└── imprint/
+```
 
-### Visible and invisible pages
+Numbered pages are marked as `visible`, pages without a number as `invisible`. Both are rendered and can be linked to, so the difference only matters where you make use of it, typically in menus: filtering a page’s `children` by `visible` returns exactly the numbered pages, in order. Numbers never show up in URLs (`1-blog` is published as `/blog`), so you can reorder pages without breaking any links.
 
-You may recognize that some of the folders in the content folder have numbers prepended to their names…
+### Content files
 
-- `1-projects`
-- `2-about-us`
-- `3-contact`
-
-…while others don’t…
-
-- `imprint`
-- `error`
-
-The idea behind this: folders with numbers are 'visible' pages, folders without numbers are 'invisible' pages. This may sound a bit weird at first glance, but the difference between those page types is pretty easy: only 'visible' pages will appear in your site’s menu later, while you can still link to 'invisible' pages (but they won’t appear in your menu).
-
-In addition, those numbers in front of visible pages are used by `cms` to sort pages. This makes it easy to setup a site’s menu at the same time as setting up the general structure. All numbers are automatically stripped in URLs, thus the folder `1-projects` will nevertheless have the URL `http://example.com/projects` in the end.
-
-### Adding content
-
-Each folder inside the content folder has a text file in it, which holds all the content for that page. This file may be called `page.md` (or `post.txt` or …). Those text files are very easy to read/edit and still offer amazing possibilities to add content. Have a look at the following example (i.e. an example for a blog post).
+Content files are plain text files with one of the extensions listed in `extensions.content` (`md` by default). They consist of fields, each starting with its name and a colon, and separated by a line of five dashes:
 
 <!-- prettier-ignore -->
 ```md
 Title: Hello world
 -----
-Text: Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.
-
-At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.
+Published At: 2026-04-01
 -----
-Date: 2017-04-01T13:37:00
+Text: Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat.
+
+At vero eos et accusam et justo duo dolores et ea rebum.
 ```
 
-As you can see, each field has a name (which needs to consist of characters from A-Z and 0-9 without whitespaces or other fancy characters as it will be casted to camelCase anyways) followed by its content. You have to add five dashes after each field and that’s it.
+Field names are converted to camelCase, so `Published At` becomes `publishedAt` in templates. Values are trimmed strings and used exactly as written: Markdown, dates, or numbers are only converted if your templates do so. Add as many fields as you need; pages using the same template don’t need to have the same fields.
 
-To structure things a bit more clear, you may want to use additional line breaks (any line breaks at the start and/or end will be trimmed automatically anyways).
+Blank lines around values and dashes are ignored, so longer files can be spaced out for readability:
 
 <!-- prettier-ignore -->
 ```md
@@ -276,41 +263,33 @@ Title: Hello world
 
 Text:
 
-Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua.
+Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat.
 
-At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.
-
------
-
-Date: 2017-04-01T13:37:00
+At vero eos et accusam et justo duo dolores et ea rebum.
 ```
 
-By the way: if you want to do so, you can change the default file’s name as well as the separator characters (colon, five dashes) in your site’s configuration. See 'Configuration' below for details.
-
-### The right charset
-
-To cut a long story short: You should always make sure to enter your text as UTF-8. This makes everything a lot easier and every decent text editor has support for UTF-8.
+Save content files as UTF-8. Both the line of dashes and the colon can be changed via the `separators` options (see »Configuration« below).
 
 ## Managing media
 
-`cms` makes it super easy to add images, videos, sounds, or documents to your pages. Simply drop them into the folder for each page.
+Files next to a page’s content file are attached to that page as images, videos, sounds, or documents, depending on their extension (see the `extensions` options). They are copied to the page’s output folder, and templates can access them via `images`, `videos`, `sounds`, `documents`, or `files` (all of them).
 
-<img src="https://cdn.rawgit.com/rasshofer/cms/master/docs/files.png" alt="" width="215" height="247">
+<img src="https://raw.githubusercontent.com/rasshofer/cms/master/docs/files.png" alt="A page folder with a content file and numbered images" width="215" height="247">
 
-(You can sort files by prepending those numbers, just like pages.)
+Number prefixes sort files the same way they sort pages, and they are stripped from published file names as well: `1-cover.jpg` is published as `cover.jpg`.
 
-### Adding meta data to your files and images
+### Fields for files
 
-Just like page content files, you may also create file content files, containing stuff like titles or captions. Simply add a text file for each file matching the full name of the file, followed by your content file extension (i.e. `test.jpg.md` for the file `test.jpg`). Inside those text files you can define your own fields and content, just like regular content files.
+To give a file fields of its own, such as a caption or a credit, add a content file named after the full file name plus the content file extension, e.g. `1-cover.jpg.md` next to `1-cover.jpg`. It uses the same format as page content files:
 
 <!-- prettier-ignore -->
 ```md
-Title: Very nice image
+Title: Harbor at dawn
 -----
-Caption: This is a very nice image with loads of colors and stuff.
+Caption: Taken from the pier just before sunrise.
 ```
 
-(`cms` will automatically fetch this data from the matching text files and add them to your file object, which you can access in the templates later.)
+Its fields are added to the file object, so a template can show the caption via `images[0].caption`.
 
 ### Anatomy of a page object
 
@@ -397,7 +376,7 @@ While the nested folder names of its text file determine the identifier of a pag
 
 #### `template` (required)
 
-While the name of its text file determines which template is used by the system for file-based pages, you have to define the template name explicitly for virtual pages.
+File-based pages get their template from the name of their content file, so virtual pages have to name it explicitly.
 
 ### Example
 
@@ -472,13 +451,13 @@ Example:
 
 ## Shortcodes
 
-Shortcodes let you do nifty things with very little effort by allowing you to create macros to be used in your page contents. A trivial shortcode example may look like this.
+Shortcodes are placeholders in your content that are replaced with HTML while rendering, so content files stay readable while your own functions take care of the markup. This one embeds a YouTube video, for example:
 
 ```plain
 (youtube: jNQXAC9IVRw width: 480 height: 360)
 ```
 
-The example above shows a basic shortcode to embed a YouTube video. The actual embedment is done by an appropiate handler, called everytime the shortcode is used.
+Each shortcode name maps to a handler function, which is called for every occurrence and returns the HTML that replaces it.
 
 ```js
 const shortcodes = {
@@ -511,7 +490,7 @@ const shortcodes = {
 
 ## Configuration
 
-CMS uses a [sane configuration by default](https://github.com/rasshofer/cms/blob/master/lib/defaults.ts) that should cover most use cases. However, if you would like to adjust/extend the configuration, you can either create a file called `cms.js` within the root directory (where you’re running `cms` in) which exports the configuration object (as `export default` or `module.exports`) or pass the configuration object into your `cms` function call. In both cases, `cms` expects to receive a proper JavaScript object containing some of the following properties.
+CMS uses a [sane configuration by default](https://github.com/rasshofer/cms/blob/master/lib/defaults.ts) that should cover most use cases. However, if you would like to adjust/extend the configuration, you can either create a file called `cms.js` within the root directory (where you’re running CMS in) which exports the configuration object (as `export default` or `module.exports`) or pass the configuration object into your CMS function call. In both cases, CMS expects to receive a proper JavaScript object containing some of the following properties.
 
 ### `template`
 
@@ -581,7 +560,7 @@ Default: `path.resolve(process.cwd(), 'templates')`
 
 ### `paths.output`
 
-Path to the directory where `cms` is supposed to save the static build to.
+Path to the directory where CMS is supposed to save the static build to.
 
 Default: `path.resolve(process.cwd(), 'output')`
 
@@ -702,9 +681,11 @@ const shortcodes = {
 
 ## Changelog
 
-- 2.2.1
+- 2.3.0
+  - Implement `Shortcodes` component for React templates, which outputs content with its shortcodes expanded and without any element around it (`Html` is deprecated and will be removed in 3.0.0)
   - Fix template engines treating a third parameter as callback (e.g. `consolidate`), which failed or hung since 2.2.0: the page being rendered, the site, and `shortcodes` are now passed via `data[templateContext]` instead of a third argument
   - Show template paths instead of compiled code in stack traces of React template errors
+  - Rewrite the documentation on content, media, and shortcodes
 - 2.2.0
   - Implement React templates via `cms/react` (static HTML, typed props via `TemplateProps`, recompiled on changes)
   - Template functions receive the page being rendered, the site, and `shortcodes` as third argument

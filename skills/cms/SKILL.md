@@ -1,12 +1,12 @@
 ---
 name: cms
-description: Build and maintain static websites with the file-based `cms` npm package (github.com/rasshofer/cms). Use when a project depends on `cms`, has a `cms.js` config, or a `content/` directory of numbered folders with `.md` files separated by `-----` lines, or when asked to add pages, media, templates, shortcodes, virtual pages, or to configure, render, or debug a `cms` build.
+description: Build and maintain static websites with the file-based CMS npm package (github.com/rasshofer/cms). Use when a project depends on CMS, has a `cms.js` config, or a `content/` directory of numbered folders with `.md` files separated by `-----` lines, or when asked to add pages, media, templates, shortcodes, virtual pages, or to configure, render, or debug a CMS build.
 license: MIT
 ---
 
-# cms
+# CMS
 
-`cms` turns a directory tree of plain text files into a static website. Folders become pages, the text file inside a folder holds the page's fields and its name picks the template, and media files next to it are attached to the page. There is no database and no front matter: everything is derived from file and folder names.
+CMS turns a directory tree of plain text files into a static website. Folders become pages, the text file inside a folder holds the page's fields and its name picks the template, and media files next to it are attached to the page. There is no database and no front matter: everything is derived from file and folder names.
 
 Requires Node.js 22+. The package is an ES module with TypeScript types (`import cms from 'cms'`; CommonJS: `require('cms').default`).
 
@@ -95,31 +95,27 @@ Use another engine by setting `template: (file, data) => Promise<string>` (and `
 With `template: react()` from `cms/react` (needs `react`, `react-dom`, and `esbuild` installed) and `extensions.templates: ['tsx']`, each template's default export is a component rendered to static HTML:
 
 ```tsx
-import { Html, type TemplateProps } from 'cms/react';
+import { Shortcodes, type TemplateProps } from 'cms/react';
 
-export default function Post({
-  page,
-  site,
-  shortcodes,
-}: TemplateProps<'post'>) {
+export default function Post({ page }: TemplateProps<'post'>) {
   return (
     <>
       <h1>{page.title}</h1>
-      <Html html={shortcodes(page.text)} />
+      <Shortcodes text={page.text} />
     </>
   );
 }
 ```
 
 - Props are `page` (typed via generated types, see below), `site` (`page()`, `pages()`, `get()`, `config()`), and `shortcodes(input, context?)`. `globals` and `addons` are not props: import modules directly or read `site.config().globals`.
-- React escapes text, so trusted HTML (shortcodes, Markdown) needs `<Html html={…} as="section" />`; never use it for unescaped content fields.
+- React escapes text. Output fields containing shortcodes via `<Shortcodes text={page.text} />`, which renders no element of its own (wrap it yourself; `context` sets another page for the handlers). The field itself is output as it is (like `<%= %>`), so only use it for content fields. `Html` is deprecated; don't use it in new templates.
 - Templates and their imports are bundled with esbuild and recompiled when any of those files change. Keep shared components in a sub folder of the templates directory (e.g. `templates/components/`): top-level files are matched as templates by name, and only the templates directory is watched by `cms watch`.
 - A template rendering `<html>` gets `<!doctype html>` prepended. React adds image preload `<link>`s (into `<head>`, or at the start of fragments) unless images use `loading="lazy"`.
 - In `tsconfig.json`, use `"module": "preserve"` and `"jsx": "react-jsx"`; template imports don't need file extensions.
 
 ## Building
 
-- **CLI**: run `cms` (or `npx cms`) in the project root. It loads `./cms.js` if present, renders, prints a summary (`✔ Done. 1 page written (4 unchanged), …`), and exits with code 0, or prints the error and exits with code 1. `cms.js` may use `export default {...}` (add `"type": "module"` to `package.json`, otherwise Node warns about reparsing it on every build) or `module.exports = {...}`. Other file names are not supported.
+- **CLI**: run CMS (or `npx cms`) in the project root. It loads `./cms.js` if present, renders, prints a summary (`✔ Done. 1 page written (4 unchanged), …`), and exits with code 0, or prints the error and exits with code 1. `cms.js` may use `export default {...}` (add `"type": "module"` to `package.json`, otherwise Node warns about reparsing it on every build) or `module.exports = {...}`. Other file names are not supported.
 - **Watch mode**: `cms watch` rebuilds on every change of content, templates, or `cms.js` (incremental, so usually a few milliseconds). In scripts, use `watch(config, { setup, onBuild, onError, include })`; `setup(site)` runs before every build and is the place to add virtual pages. Prefer a running watcher over repeated manual builds during development.
 - **Programmatic**: the API never reads `cms.js`; pass the configuration yourself (e.g. `import config from './cms.js'`).
 
