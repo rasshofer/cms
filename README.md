@@ -557,13 +557,22 @@ Example:
 
 ## Roadmap
 
-Currently I’m working on the following for v2.
+Currently I’m working on the following.
 
-- Full rewrite in TypeScript
 - Support for incremental builds (i.e. to speed up builds)
 
 ## Changelog
 
+- 2.0.0
+  - Migrate to TypeScript and ship type definitions
+  - Publish as ES module and require Node.js 22 or newer
+  - `get()` and `findPageByUrl()` now return `undefined` instead of `false` if nothing was found
+  - Custom arrays in the configuration (e.g. `extensions.images`) now replace the defaults instead of being merged index by index
+  - Fix CLI (failed on every run, crashed without a `cms.js` file, and supports ES module configs now)
+  - Keep shortcodes separate per `cms` instance
+  - Fix rendering hanging forever when copying a file failed
+  - Replace vulnerable `lodash.template` and drop `fs-extra`, `mkdirp`, and `rimraf` in favor of Node.js built-ins
+  - Update dependencies
 - 1.8.2
   - Ensure proper sorting of virtual pages
 - 1.8.1
@@ -618,7 +627,7 @@ Special thanks to [Thom Blake](http://thomblake.me/) for handing over the `cms` 
 
 ## License
 
-Copyright (c) 2025 [Thomas Rasshofer](http://thomasrasshofer.com/)  
+Copyright (c) 2026 [Thomas Rasshofer](https://thomasrasshofer.com/)  
 Licensed under the MIT license.
 
 See LICENSE for more info.
