@@ -73,6 +73,20 @@ npm install -g cms
 cms
 ```
 
+## Agent skill
+
+`cms` ships an [Agent Skill](https://skills.sh/) that teaches coding agents (Claude Code, Cursor, Codex, …) how `cms` sites are structured and built, so they don’t have to derive it from the source code every time.
+
+```shell
+npx skills add rasshofer/cms
+```
+
+As the skill is also part of the npm package, you can keep it in sync with the installed version of `cms` instead.
+
+```shell
+npx skills sync
+```
+
 ## Content and structure
 
 Content creation can be done very quick and easy. For each page, a folder containing a text file is placed within the `content` folder. While the folder names form the URLs, the name of the text file determines which template is used by the system. Using numbers as prefixes in front of the folder name, you’re able to order/sort the pages. In addition, those prefixes decide whether a page is 'visible' or 'invisible' – this may be used to control which sub pages are listed in menus, for example (see 'Visible and invisible pages' below for more details).
