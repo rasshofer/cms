@@ -4,3 +4,4 @@ tests/build*
 tests/__snapshots__
 pnpm-lock.yaml
 *.md
+tests/types/cms-env.d.ts

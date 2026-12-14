@@ -44,7 +44,7 @@
     "prepare": "pnpm run clean && pnpm run build",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --project tests/types",
     "test": "pnpm run lint && pnpm run typecheck && vitest run --coverage"
   },
   "dependencies": {

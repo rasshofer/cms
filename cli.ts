@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 
 import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { error, success } from 'leprechaun';
 import cms, { type PartialOptions } from './cms.js';
@@ -21,16 +22,34 @@ const readCustomConfig = async (): Promise<PartialOptions> => {
   return config.default ?? {};
 };
 
-try {
-  const { pages, files, removed } = await cms(
-    await readCustomConfig(),
-  ).render();
+const build = async (config: PartialOptions): Promise<void> => {
+  const { pages, files, removed } = await cms(config).render();
 
   success(
     `Done. ${count(pages.written, 'page')} written (${pages.unchanged} unchanged), ` +
       `${count(files.copied, 'file')} copied (${files.unchanged} unchanged), ` +
       `${count(removed, 'stale file')} removed.`,
   );
+};
+
+// Writes the types without building (`cms types`)
+const types = async (config: PartialOptions): Promise<void> => {
+  const file = resolve(config.types ?? 'cms-env.d.ts');
+
+  await mkdir(dirname(file), { recursive: true });
+  await writeFile(file, cms(config).types());
+
+  success(`Types written to ${file}.`);
+};
+
+try {
+  const config = await readCustomConfig();
+
+  if (process.argv[2] === 'types') {
+    await types(config);
+  } else {
+    await build(config);
+  }
 } catch (err) {
   error('Error.');
   console.error(err);

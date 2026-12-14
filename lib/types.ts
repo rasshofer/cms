@@ -15,6 +15,7 @@ export type Options = {
   permalink: (permalink: string) => string;
   base: string;
   incremental: boolean;
+  types: string | undefined;
   paths: {
     content: string;
     templates: string;

@@ -104,12 +104,30 @@ Use another engine by setting `template: (file, data) => Promise<string>` (and `
   ```
 
 - `site.get()` returns the parsed genesis page (or `undefined`) for inspection or headless use; `site.config()` returns the merged configuration.
+- `site.page('/blog/hello-world')` returns one page by URL (without `base`; throws if missing), `site.pages('/blog/$slug')` returns all pages matching a pattern (`$…` matches any single segment).
 - Builds are incremental by default: every page is rendered, but only changed output is written, only changed media is copied, and everything else in `paths.output` is deleted. Consequences:
   - Anything placed manually into the output directory is removed on the next build, so put static assets elsewhere (or copy them after building).
   - **Virtual pages only exist in the build that added them.** Once a project uses virtual pages, always build through its script; running the `cms` CLI afterwards deletes their output.
   - `incremental: false` wipes the output directory first.
 
 All options with defaults: [references/configuration.md](references/configuration.md).
+
+## TypeScript
+
+`cms types` (or the `types: 'cms-env.d.ts'` option, which also covers virtual pages) generates declarations from the actual content. With that file included in `tsconfig.json`:
+
+```ts
+import cms, { type PageAt, type TemplatePage } from 'cms';
+
+const site = cms(config);
+site.page('/blog/hello-world').publishedAt; // string; unknown URLs and fields are compile errors
+site.pages('/blog/$slug'); // PageAt<'/blog/a' | '/blog/b' | …>[]
+type Post = TemplatePage<'post'>; // fields missing in some posts are optional
+```
+
+- Regenerate the file after adding, removing, or renaming pages or fields; type errors about missing URLs or fields after content changes usually just mean the file is stale.
+- Never edit the generated file; exclude it from Prettier.
+- Field values are `string` for content files; virtual page fields keep their JavaScript types.
 
 ## Common tasks
 

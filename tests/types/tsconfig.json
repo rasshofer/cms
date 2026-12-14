@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": "../..",
+    "paths": {
+      "cms": ["../../cms.ts"]
+    }
+  },
+  "include": ["*.ts", "../../types/**/*.d.ts"],
+  "exclude": []
+}

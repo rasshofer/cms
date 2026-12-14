@@ -8,6 +8,7 @@ Pass options to `cms(options)` or export them from `cms.js` in the directory whe
 | `permalink` | `(permalink) => permalink` | Decorates page URLs (not file URLs), e.g. `(p) => \`${p}/index.html\`` for hosts without pretty URLs |
 | `base` | `''` | Prefix for all URLs, e.g. `/docs` when the site lives in a sub directory |
 | `incremental` | `true` | Only write changed pages, only copy changed files, delete stale output. `false` deletes `paths.output` before every build |
+| `types` | `undefined` | Path of a TypeScript declaration file to (re)write after every build (only if changed), e.g. `'cms-env.d.ts'` |
 | `paths.content` | `<cwd>/content` | Content directory |
 | `paths.templates` | `<cwd>/templates` | Template directory |
 | `paths.output` | `<cwd>/output` | Build directory. **Everything in it that is not produced by the build is deleted** |

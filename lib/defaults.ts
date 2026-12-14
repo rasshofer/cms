@@ -9,6 +9,7 @@ export const defaults: Options = {
   permalink: (permalink) => `${permalink}`,
   base: '',
   incremental: true,
+  types: undefined,
   paths: {
     content: resolve(process.cwd(), 'content'),
     templates: resolve(process.cwd(), 'templates'),

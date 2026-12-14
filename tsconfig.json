@@ -17,5 +17,5 @@
     "verbatimModuleSyntax": true
   },
   "include": ["*.ts", "lib/**/*.ts", "tests/**/*.ts", "types/**/*.d.ts"],
-  "exclude": ["node_modules", "dist", "coverage", "tests/build"]
+  "exclude": ["node_modules", "dist", "coverage", "tests/build*", "tests/types"]
 }

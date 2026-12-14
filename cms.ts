@@ -1,5 +1,5 @@
 import { mkdir, rm } from 'node:fs/promises';
-import { dirname } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { globSync } from 'glob';
 import naturalSort from 'javascript-natural-sort';
 import { mapValues, merge, mergeWith } from 'lodash-es';
@@ -14,6 +14,8 @@ import {
   type RenderResult,
 } from './lib/output.js';
 import type { Page } from './lib/page.js';
+import { generateTypes, pageKey } from './lib/typegen.js';
+import type { PageAt, PagesMatching, PageUrl } from './lib/typed.js';
 import type { Options, PartialOptions } from './lib/types.js';
 
 export type { File } from './lib/file.js';
@@ -22,6 +24,14 @@ export type { Image } from './lib/image.js';
 export type { RenderResult } from './lib/output.js';
 export type { Page } from './lib/page.js';
 export type {
+  MatchingUrl,
+  PageAt,
+  PagesMatching,
+  PageUrl,
+  TemplateName,
+  TemplatePage,
+} from './lib/typed.js';
+export type {
   Options,
   PartialOptions,
   ShortcodeHandler,
@@ -29,10 +39,48 @@ export type {
 } from './lib/types.js';
 export type { VirtualPage } from './lib/virtual-page.js';
 
+/**
+ * Registry for generated types (see the `types` option), filled via module
+ * augmentation:
+ *
+ * ```ts
+ * declare module 'cms' {
+ *   interface Register {
+ *     pages: { '/': { template: 'home'; fields: { title: string }; … } };
+ *     templates: { home: { … } };
+ *   }
+ * }
+ * ```
+ */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export interface Register {}
+
 export type Cms = {
   get: () => FilePage | undefined;
   config: () => Options;
   render: () => Promise<RenderResult>;
+  page: <Url extends PageUrl>(url: Url) => PageAt<Url>;
+  pages: <Pattern extends string>(pattern: Pattern) => PagesMatching<Pattern>[];
+  types: () => string;
+};
+
+const flatten = (page: Page): Page[] => [
+  page,
+  ...page.children.flatMap(flatten),
+];
+
+const matches = (pattern: string, url: string): boolean => {
+  const patternSegments = pattern.split('/');
+  const urlSegments = url.split('/');
+
+  return (
+    patternSegments.length === urlSegments.length &&
+    patternSegments.every((segment, index) =>
+      segment.startsWith('$')
+        ? urlSegments[index] !== ''
+        : segment === urlSegments[index],
+    )
+  );
 };
 
 const findMatchingTemplate = (page: Page, options: Options): string => {
@@ -116,13 +164,34 @@ const cms = (custom: PartialOptions = {}): Cms => {
     config,
   );
 
+  const requireGenesis = (): Page => {
+    if (!genesis) {
+      throw new Error('Missing genesis page.');
+    }
+    return genesis;
+  };
+
   return {
     get: () => genesis,
     config: () => config,
-    render: async () => {
-      if (!genesis) {
-        throw new Error('Missing genesis page.');
+    page: <Url extends PageUrl>(url: Url) => {
+      const page = flatten(requireGenesis()).find(
+        (item) => pageKey(item) === url,
+      );
+
+      if (!page) {
+        throw new Error(`Missing page: ${url}`);
       }
+
+      return page as PageAt<Url>;
+    },
+    pages: <Pattern extends string>(pattern: Pattern) =>
+      flatten(requireGenesis()).filter((item) =>
+        matches(pattern, pageKey(item)),
+      ) as PagesMatching<Pattern>[],
+    types: () => generateTypes(requireGenesis()),
+    render: async () => {
+      const genesis = requireGenesis();
 
       if (!config.incremental) {
         await rm(config.paths.output, { recursive: true, force: true });
@@ -137,6 +206,12 @@ const cms = (custom: PartialOptions = {}): Cms => {
 
       await renderPage(genesis, config, result, outputs);
       result.removed = await prune(config.paths.output, outputs);
+
+      if (config.types) {
+        const file = resolve(config.types);
+        await mkdir(dirname(file), { recursive: true });
+        await writeIfChanged(file, generateTypes(genesis));
+      }
 
       return result;
     },
