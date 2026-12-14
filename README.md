@@ -81,6 +81,35 @@ Returns: `Page[]`
 
 Returns: `String`
 
+### `watch(config, options)`
+
+> Builds once and then again whenever content, templates, or additional `include`d paths change, until `close()` is called. Builds are incremental, so rebuilds only take as long as parsing the content.
+
+```js
+import { watch } from 'cms';
+
+const watcher = watch(config, {
+  // Runs before every build, e.g. to add virtual pages
+  setup: (site) => {
+    site.page('/blog').addVirtualPage({ … });
+  },
+  onBuild: (result, { duration, changes }) => {
+    console.log(`Built in ${duration} ms`, result);
+  },
+  // Default: `console.error` (watching continues after errors)
+  onError: (error) => console.error(error),
+  // Additional files or directories to watch
+  include: ['data'],
+});
+
+// Later on
+await watcher.close();
+```
+
+`config` may also be a function returning the configuration, which is then evaluated again before every build.
+
+Returns: `Object` with a `close` method
+
 ## TypeScript
 
 `cms` can generate types from your actual content files. This gives you autocompletion and type checking for page URLs, templates, and fields.
@@ -111,7 +140,7 @@ const render = (page: TemplatePage<'post'>) => page.title;
 
 Available types: `PageUrl` (all URLs), `TemplateName` (all templates), `PageAt<'/url'>`, `TemplatePage<'template'>`, `PagesMatching<'/pattern/$param'>`, and `MatchingUrl<'/pattern/$param'>`. Field values are typed as strings (or the actual value type for fields of virtual pages). Without generated types, everything falls back to the untyped `Page`.
 
-The generated file reflects your content at the time of generation, so regenerate it whenever you add, remove, or rename pages or fields.
+The generated file reflects your content at the time of generation. To keep it up to date during development, set the `types` option and run `cms watch` (or use `watch()`), which regenerates the file whenever your content changes.
 
 ## CLI
 
@@ -122,6 +151,8 @@ npm install -g cms
 ```shell
 cms
 ```
+
+`cms watch` builds and then rebuilds whenever your content, your templates, or `cms.js` change (until you press Ctrl+C).
 
 `cms types` generates TypeScript declarations for your content without building (see »TypeScript« above).
 

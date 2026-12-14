@@ -15,6 +15,7 @@ import {
 } from './lib/output.js';
 import type { Page } from './lib/page.js';
 import { generateTypes, pageKey } from './lib/typegen.js';
+import { createWatch } from './lib/watch.js';
 import type { PageAt, PagesMatching, PageUrl } from './lib/typed.js';
 import type { Options, PartialOptions } from './lib/types.js';
 
@@ -38,6 +39,7 @@ export type {
   VirtualPageProperties,
 } from './lib/types.js';
 export type { VirtualPage } from './lib/virtual-page.js';
+export type { Watcher, WatchOptions } from './lib/watch.js';
 
 /**
  * Registry for generated types (see the `types` option), filled via module
@@ -217,5 +219,11 @@ const cms = (custom: PartialOptions = {}): Cms => {
     },
   };
 };
+
+/**
+ * Builds on every change of content, templates, or `include`d paths (and once
+ * initially) until `close()` is called
+ */
+export const watch = createWatch(cms);
 
 export default cms;

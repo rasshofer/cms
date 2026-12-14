@@ -1,39 +1,45 @@
 #!/usr/bin/env node
 
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { dirname, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { error, success } from 'leprechaun';
-import cms, { type PartialOptions } from './cms.js';
+import { error, info, success } from 'leprechaun';
+import cms, { watch, type PartialOptions, type RenderResult } from './cms.js';
+
+const configFile = resolve(process.cwd(), 'cms.js');
 
 const count = (value: number, noun: string): string =>
   `${value} ${noun}${value === 1 ? '' : 's'}`;
 
-const readCustomConfig = async (): Promise<PartialOptions> => {
-  const file = resolve(process.cwd(), 'cms.js');
+const summary = ({ pages, files, removed }: RenderResult): string =>
+  `${count(pages.written, 'page')} written (${pages.unchanged} unchanged), ` +
+  `${count(files.copied, 'file')} copied (${files.unchanged} unchanged), ` +
+  `${count(removed, 'stale file')} removed.`;
 
-  if (!existsSync(file)) {
+// The modification time is part of the URL, so a changed config is imported
+// again (Node.js caches modules by URL) while an unchanged one is reused
+const readCustomConfig = async (): Promise<PartialOptions> => {
+  if (!existsSync(configFile)) {
     return {};
   }
 
-  const config = await import(pathToFileURL(file).href);
+  const url = pathToFileURL(configFile);
+  url.searchParams.set('v', String(statSync(configFile).mtimeMs));
+  const config = await import(url.href);
 
   return config.default ?? {};
 };
 
-const build = async (config: PartialOptions): Promise<void> => {
-  const { pages, files, removed } = await cms(config).render();
+const build = async (): Promise<void> => {
+  const result = await cms(await readCustomConfig()).render();
 
-  success(
-    `Done. ${count(pages.written, 'page')} written (${pages.unchanged} unchanged), ` +
-      `${count(files.copied, 'file')} copied (${files.unchanged} unchanged), ` +
-      `${count(removed, 'stale file')} removed.`,
-  );
+  success(`Done. ${summary(result)}`);
 };
 
 // Writes the types without building (`cms types`)
-const types = async (config: PartialOptions): Promise<void> => {
+const types = async (): Promise<void> => {
+  const config = await readCustomConfig();
   const file = resolve(config.types ?? 'cms-env.d.ts');
 
   await mkdir(dirname(file), { recursive: true });
@@ -42,13 +48,39 @@ const types = async (config: PartialOptions): Promise<void> => {
   success(`Types written to ${file}.`);
 };
 
-try {
-  const config = await readCustomConfig();
+// Builds on every change until the process is stopped (`cms watch`)
+const watchForChanges = (): void => {
+  watch(readCustomConfig, {
+    include: [configFile],
+    onBuild: (result, { duration, changes }) => {
+      const changed = changes.length
+        ? ` after changes to ${changes
+            .map((path) => relative(process.cwd(), path))
+            .join(', ')}`
+        : '';
+      success(
+        `Built in ${Math.round(duration)} ms${changed}. ${summary(result)}`,
+      );
+    },
+    onError: (err) => {
+      error('Error.');
+      console.error(err);
+    },
+  });
 
-  if (process.argv[2] === 'types') {
-    await types(config);
-  } else {
-    await build(config);
+  info('Watching for changes (press Ctrl+C to stop)…');
+};
+
+try {
+  switch (process.argv[2]) {
+    case 'types':
+      await types();
+      break;
+    case 'watch':
+      watchForChanges();
+      break;
+    default:
+      await build();
   }
 } catch (err) {
   error('Error.');

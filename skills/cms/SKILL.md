@@ -93,6 +93,7 @@ Use another engine by setting `template: (file, data) => Promise<string>` (and `
 ## Building
 
 - **CLI**: run `cms` (or `npx cms`) in the project root. It loads `./cms.js` if present, renders, prints a summary (`✔ Done. 1 page written (4 unchanged), …`), and exits with code 0, or prints the error and exits with code 1. `cms.js` may use `export default {...}` (add `"type": "module"` to `package.json`, otherwise Node warns about reparsing it on every build) or `module.exports = {...}`. Other file names are not supported.
+- **Watch mode**: `cms watch` rebuilds on every change of content, templates, or `cms.js` (incremental, so usually a few milliseconds). In scripts, use `watch(config, { setup, onBuild, onError, include })`; `setup(site)` runs before every build and is the place to add virtual pages. Prefer a running watcher over repeated manual builds during development.
 - **Programmatic**: the API never reads `cms.js`; pass the configuration yourself (e.g. `import config from './cms.js'`).
 
   ```js
@@ -126,7 +127,7 @@ site.pages('/blog/$slug'); // PageAt<'/blog/a' | '/blog/b' | …>[]
 type Post = TemplatePage<'post'>; // fields missing in some posts are optional
 ```
 
-- Regenerate the file after adding, removing, or renaming pages or fields; type errors about missing URLs or fields after content changes usually just mean the file is stale.
+- Regenerate the file after adding, removing, or renaming pages or fields (or keep `cms watch` running with the `types` option); type errors about missing URLs or fields after content changes usually just mean the file is stale.
 - Never edit the generated file; exclude it from Prettier.
 - Field values are `string` for content files; virtual page fields keep their JavaScript types.
 
