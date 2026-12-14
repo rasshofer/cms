@@ -7,6 +7,8 @@
 
 CMS turns a folder of plain text files into a static website. Folders are pages, text files hold their fields, and templates in any engine you like turn them into HTML. There is no database to run and no admin interface to learn, and your content stays readable, diffable, and easy to move.
 
+The documentation is also available at [cms.js.org](https://cms.js.org).
+
 ## Usage
 
 CMS requires Node.js 22 or newer and is published as an ES module (including TypeScript type definitions).

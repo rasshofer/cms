@@ -8,6 +8,7 @@
     "url": "https://thomasrasshofer.com/"
   },
   "license": "MIT",
+  "homepage": "https://cms.js.org",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/rasshofer/cms.git"
